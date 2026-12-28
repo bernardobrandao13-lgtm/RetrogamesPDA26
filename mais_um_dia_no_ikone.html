@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mais um dia no Ikone — Arcade</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Press Start 2P & VT323 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0d0d12;
+            --cabinet-bg: #151420;
+            --neon-red: #e31e24;
+            --neon-gold: #ffd700;
+            --neon-cyan: #00f0ff;
+            --neon-green: #39ff14;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            font-family: 'Press Start 2P', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(227, 30, 36, 0.18) 0%, transparent 55%),
+                radial-gradient(circle at 50% 100%, rgba(0, 240, 255, 0.1) 0%, transparent 55%);
+        }
+
+        .font-vt {
+            font-family: 'VT323', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        /* Sobreposição CRT (pointer-events: none garante que NUNCA bloqueia cliques) */
+        .crt-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+            background:
+                linear-gradient(
+                    rgba(18, 16, 16, 0) 50%,
+                    rgba(0, 0, 0, 0.22) 50%
+                ),
+                radial-gradient(
+                    circle at center,
+                    transparent 65%,
+                    rgba(0, 0, 0, 0.55) 100%
+                );
+            background-size: 100% 4px, 100% 100%;
+        }
+
+        /* Moldura da Máquina Arcade */
+        .arcade-cabinet {
+            background: var(--cabinet-bg);
+            border: 4px solid #2c2a3e;
+            box-shadow:
+                0 0 0 4px #08080c,
+                0 0 30px rgba(227, 30, 36, 0.22),
+                inset 0 0 40px rgba(0, 0, 0, 0.85);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Moldura Retro do Logótipo */
+        .logo-frame {
+            background: #ffffff;
+            border: 4px solid var(--neon-gold);
+            box-shadow:
+                0 0 0 4px #0d0d12,
+                0 0 0 8px var(--neon-red),
+                0 0 24px rgba(227, 30, 36, 0.5);
+        }
+
+        /* Título Neon */
+        .neon-title {
+            color: var(--neon-gold);
+            text-shadow:
+                3px 3px 0 var(--neon-red),
+                -2px -2px 0 #000000,
+                0 0 16px rgba(255, 215, 0, 0.55);
+        }
+
+        /* Animação Piscante */
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.3; }
+        }
+        .animate-blink {
+            animation: blink 1.1s infinite;
+        }
+
+        /* Botão PRESS START */
+        .btn-start {
+            background: linear-gradient(180deg, #ffe033 0%, #f59e0b 100%);
+            color: #0d0d12;
+            border: 4px solid #ffffff;
+            box-shadow:
+                0 6px 0 #92400e,
+                0 0 22px rgba(255, 215, 0, 0.55);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .btn-start:hover {
+            filter: brightness(1.06);
+        }
+        .btn-start:active, .btn-start.pressed {
+            transform: translateY(4px);
+            box-shadow:
+                0 2px 0 #92400e,
+                0 0 12px rgba(255, 215, 0, 0.7);
+        }
+
+        /* Botão Principal Vermelho Arcade */
+        .btn-arcade-red {
+            background: linear-gradient(180deg, #ff333a 0%, #c81016 100%);
+            color: #ffffff;
+            border: 4px solid var(--neon-gold);
+            box-shadow:
+                0 7px 0 #6e080b,
+                0 12px 22px rgba(0, 0, 0, 0.65),
+                0 0 20px rgba(227, 30, 36, 0.55);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .btn-arcade-red:hover {
+            filter: brightness(1.08);
+        }
+        .btn-arcade-red:active, .btn-arcade-red.pressed {
+            transform: translateY(5px);
+            box-shadow:
+                0 2px 0 #6e080b,
+                0 4px 10px rgba(0, 0, 0, 0.65),
+                0 0 12px rgba(227, 30, 36, 0.8);
+        }
+
+        /* Botões Secundários Retro */
+        .btn-retro-small {
+            background: #1f1d30;
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 3px 0 #090812;
+            transition: background 0.1s ease, transform 0.08s ease;
+        }
+        .btn-retro-small:hover {
+            background: rgba(0, 240, 255, 0.14);
+        }
+        .btn-retro-small:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090812;
+        }
+
+        /* Caixa de Diálogo CRT */
+        .joke-box {
+            background: #0a0a10;
+            border: 4px solid #ffffff;
+            box-shadow:
+                inset 0 0 0 4px #242238,
+                0 0 22px rgba(0, 240, 255, 0.18);
+            min-height: 190px;
+            cursor: pointer;
+        }
+
+        /* Cursor de Máquina de Escrever */
+        .typing-cursor::after {
+            content: '█';
+            color: var(--neon-green);
+            animation: blink 0.65s infinite;
+            margin-left: 4px;
+        }
+
+        /* Efeito de tremer leve */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-3px, 2px); }
+            50% { transform: translate(3px, -2px); }
+            75% { transform: translate(-2px, -1px); }
+        }
+        .shake-anim {
+            animation: shake 0.22s ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-6">
+
+    <!-- Efeito CRT global -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Máquina Arcade -->
+    <main id="arcade-machine" class="arcade-cabinet w-full max-w-2xl rounded-2xl p-4 sm:p-8 flex flex-col justify-between">
+
+        <!-- ========================================== -->
+        <!-- ECRÃ 1: CAPA / TÍTULO                      -->
+        <!-- ========================================== -->
+        <section id="title-screen" class="flex flex-col items-center text-center py-2 sm:py-4">
+            <!-- Barra superior decorativa da capa -->
+            <div class="w-full flex items-center justify-between text-[9px] sm:text-[10px] text-[#00f0ff] mb-6 pb-2 border-b-2 border-[#2c2a3e]">
+                <span>1UP • IKONE ARCADE</span>
+                <button id="btn-mute-cover" type="button" class="btn-retro-small px-2.5 py-1.5 rounded text-[9px] cursor-pointer">
+                    SOM: ON
+                </button>
+            </div>
+
+            <!-- Moldura Branca com o Logótipo Vetorial IKONE bar -->
+            <div class="logo-frame rounded-xl w-full max-w-sm sm:max-w-md px-4 py-5 mb-7 flex items-center justify-center">
+                <svg class="w-full h-auto max-h-40 sm:max-h-48" viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IKONE bar">
+                    <rect width="460" height="220" fill="#ffffff"/>
+                    <!-- Letras I K O (Preto) -->
+                    <g fill="#000000">
+                        <!-- I -->
+                        <rect x="34" y="34" width="24" height="114"/>
+                        <!-- K -->
+                        <path d="M74 34 H98 V83 L141 34 H172 L123 90 L176 148 H144 L98 97 V148 H74 Z"/>
+                        <!-- O -->
+                        <path fill-rule="evenodd" d="M225 31 C261 31 283 56 283 91 C283 126 261 151 225 151 C189 151 167 126 167 91 C167 56 189 31 225 31 Z M225 53 C204 53 192 68 192 91 C192 114 204 129 225 129 C246 129 258 114 258 91 C258 68 246 53 225 53 Z"/>
+                    </g>
+                    <!-- И (N espelhado em Vermelho #e31e24) -->
+                    <path fill="#e31e24" d="M294 34 H316 V112 L356 34 H378 V148 H356 V70 L316 148 H294 Z"/>
+                    <!-- E (Preto) -->
+                    <path fill="#000000" d="M390 34 H438 V55 H412 V79 H434 V99 H412 V127 H439 V148 H390 Z"/>
+                    <!-- "bar" (Vermelho #e31e24, com a haste do 'b' ligada à perna direita do И) -->
+                    <g fill="none" stroke="#e31e24" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- b -->
+                        <line x1="360" y1="145" x2="360" y2="192"/>
+                        <circle cx="373" cy="180" r="12.5"/>
+                        <!-- a -->
+                        <circle cx="404" cy="180" r="12.5"/>
+                        <line x1="416.5" y1="168" x2="416.5" y2="192.5"/>
+                        <!-- r -->
+                        <path d="M427 192.5 V176 C427 169 432 167 439 167"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Título do Jogo -->
+            <h1 class="neon-title text-lg sm:text-2xl leading-relaxed tracking-wide mb-3">
+                MAIS UM DIA NO IKONE
+            </h1>
+            <p class="font-vt text-xl sm:text-2xl text-gray-300 mb-7 tracking-wide">
+                Edição Especial • Humor Negro 8-Bit
+            </p>
+
+            <!-- Botão PRESS START -->
+            <button id="btn-start" type="button" class="btn-start px-8 py-4 rounded-xl text-sm sm:text-base font-bold tracking-wider cursor-pointer w-full sm:w-auto mb-4">
+                <span class="animate-blink">▶ PRESS START</span>
+            </button>
+
+            <p class="text-[9px] text-gray-400 mt-1">
+                CARREGA EM ENTER OU ESPAÇO PARA JOGAR
+            </p>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ECRÃ 2: JOGO PRINCIPAL                     -->
+        <!-- ========================================== -->
+        <section id="game-screen" class="hidden flex-col items-center w-full">
+
+            <!-- Barra Superior do Jogo -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-[#0d0d14] border-2 border-[#2c2a3e] rounded-xl p-2.5 sm:p-3 mb-5">
+                <!-- Mini Logótipo + Contador -->
+                <div class="flex items-center gap-3">
+                    <div class="w-16 h-10 sm:w-20 sm:h-11 rounded-md bg-white border-2 border-[#e31e24] p-1 flex items-center justify-center shrink-0">
+                        <svg class="w-full h-full" viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IKONE bar">
+                            <rect width="460" height="220" fill="#ffffff"/>
+                            <g fill="#000000">
+                                <rect x="34" y="34" width="24" height="114"/>
+                                <path d="M74 34 H98 V83 L141 34 H172 L123 90 L176 148 H144 L98 97 V148 H74 Z"/>
+                                <path fill-rule="evenodd" d="M225 31 C261 31 283 56 283 91 C283 126 261 151 225 151 C189 151 167 126 167 91 C167 56 189 31 225 31 Z M225 53 C204 53 192 68 192 91 C192 114 204 129 225 129 C246 129 258 114 258 91 C258 68 246 53 225 53 Z"/>
+                            </g>
+                            <path fill="#e31e24" d="M294 34 H316 V112 L356 34 H378 V148 H356 V70 L316 148 H294 Z"/>
+                            <path fill="#000000" d="M390 34 H438 V55 H412 V79 H434 V99 H412 V127 H439 V148 H390 Z"/>
+                            <g fill="none" stroke="#e31e24" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="360" y1="145" x2="360" y2="192"/>
+                                <circle cx="373" cy="180" r="12.5"/>
+                                <circle cx="404" cy="180" r="12.5"/>
+                                <line x1="416.5" y1="168" x2="416.5" y2="192.5"/>
+                                <path d="M427 192.5 V176 C427 169 432 167 439 167"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[8px] sm:text-[9px] text-gray-400">CONTADOR</span>
+                        <span id="joke-counter" class="text-[10px] sm:text-xs text-[#39ff14] mt-1">PIADA #01 / 25</span>
+                    </div>
+                </div>
+
+                <!-- Controlos: Som e Capa -->
+                <div class="flex items-center gap-2">
+                    <button id="btn-mute-game" type="button" class="btn-retro-small px-2.5 py-2 rounded-lg text-[9px] sm:text-[10px] cursor-pointer">
+                        SOM: ON
+                    </button>
+                    <button id="btn-back" type="button" class="btn-retro-small px-2.5 py-2 rounded-lg text-[9px] sm:text-[10px] cursor-pointer">
+                        ◀ CAPA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Caixa de Diálogo CRT da Piada -->
+            <div id="joke-box" class="joke-box w-full rounded-xl p-5 sm:p-6 mb-6 flex flex-col justify-between" title="Clica para acelerar ou avançar">
+                <div class="flex items-center justify-between text-[8px] sm:text-[9px] text-[#e31e24] pb-2 mb-3 border-b border-white/10">
+                    <span>[ TERMINAL IKONE ]</span>
+                    <span id="status-indicator" class="text-[#00f0ff]">PRONTO</span>
+                </div>
+
+                <div class="flex-grow flex items-center justify-center py-2">
+                    <p id="joke-text" class="font-vt text-2xl sm:text-3xl leading-snug text-center text-white tracking-wide"></p>
+                </div>
+
+                <div class="flex items-center justify-between text-[8px] text-gray-500 mt-3 pt-2 border-t border-white/5">
+                    <span>CLICA NA CAIXA PARA CONCLUIR</span>
+                    <span>BA-DUM-TSS.EXE</span>
+                </div>
+            </div>
+
+            <!-- Botão Principal de Ação -->
+            <button id="btn-next-joke" type="button" class="btn-arcade-red w-full sm:w-4/5 py-4 sm:py-5 px-6 rounded-2xl text-sm sm:text-base font-bold tracking-wider cursor-pointer uppercase">
+                💀 PRÓXIMA PIADA 💀
+            </button>
+        </section>
+
+        <!-- Rodapé Arcade -->
+        <footer class="mt-6 pt-3 border-t-2 border-[#2c2a3e] flex items-center justify-between text-[8px] sm:text-[9px] text-gray-500">
+            <span>© 2026 IKONE BAR</span>
+            <span>INSERT COIN • 99 CREDITS</span>
+        </footer>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. BASE DE DADOS: 25 PIADAS DE HUMOR NEGRO (PORTUGUÊS DE PORTUGAL)
+            // =========================================================================
+            const JOKES = [
+                "O médico disse-me que só tenho 6 meses de vida. Como não consegui pagar a consulta, deu-me mais 6 meses.",
+                "O meu avô tem o coração de um leão... e uma proibição vitalícia de entrar no Jardim Zoológico.",
+                "Disseram-me que rir é o melhor remédio. Pelos vistos, não funciona muito bem durante um funeral.",
+                "O médico entrou no quarto e disse: 'Tenho uma boa e uma má notícia. A má é que só tem 24 horas de vida.' 'E a boa?' 'Esqueci-me de lhe ligar ontem.'",
+                "O meu bisavô morreu pacificamente durante o sono. Ao contrário dos passageiros que iam no autocarro que ele estava a conduzir.",
+                "O que têm em comum um paraquedas que não abre e uma piada de humor negro? Ambos caem muito mal.",
+                "Qual é a diferença entre uma pizza e o meu testamento? A pizza ainda dá para dividir sem a família se matar toda.",
+                "Dizem que o dinheiro não traz felicidade. Mas prefiro chorar num caixão de mogno do que numa caixa de cartão.",
+                "Fui a uma vidente e ela disse-me: 'Vejo um futuro muito brilhante para si.' Era a luz no fim do túnel.",
+                "No meu funeral quero que toquem a música do Tetris enquanto descem o caixão, só para ver se ainda encaixo em algum lado.",
+                "Perguntaram-me qual é o meu tipo de sangue. Respondi 'O Positivo', porque é a única coisa positiva que me resta.",
+                "Dizem que tudo o que não nos mata, torna-nos mais fortes. Exceto um urso. Um urso mata mesmo.",
+                "Comprei um livro chamado 'Como Viver Até aos 100 Anos'. Na primeira página dizia: 'Passo 1: Não morra antes dos 99'.",
+                "O meu tio era eletricista e morreu no trabalho. Foi um choque para toda a família.",
+                "A minha avó dizia sempre: 'Um dia ainda te vais rir disto tudo.' Tinha razão, mas o padre pediu-me para sair da igreja.",
+                "Fui doar sangue hoje. Nunca mais lá volto, fazem demasiadas perguntas: 'De quem é este sangue?', 'Porque é que está num balde?'",
+                "O meu médico disse-me para cortar no álcool, no tabaco e nas gorduras. Também não preciso de viver tanto tempo assim, obrigado.",
+                "A vida é como uma caixa de chocolates: acaba muito mais depressa para quem tem diabetes.",
+                "Fui ao cemitério visitar o meu tio. Perguntei ao coveiro onde era a campa dele e ele disse: 'Não sei, mas está ali um senhor a acenar-lhe'.",
+                "O meu vizinho de cima fazia imenso barulho à noite. Felizmente, desde que a corda do candeeiro dele partiu, a casa está num silêncio absoluto.",
+                "Disseram-me para seguir os meus sonhos. O problema é que os meus sonhos costumam envolver cair de um prédio e não acordar a tempo.",
+                "O meu médico recomendou-me que fizesse mais exercício para viver mais anos. Agora passo duas horas por dia a fugir da realidade.",
+                "O que é pior do que encontrar uma minhoca na maçã? Encontrar meia minhoca... ou descobrir que és alérgico a maçãs e estás sozinho em casa.",
+                "A minha sorte é tanta que, se eu caísse de costas, ainda partia o nariz.",
+                "O meu chefe disse-me: 'Tem um bom dia!' Então eu fui para casa. Ele não especificou onde."
+            ];
+
+            // =========================================================================
+            // 2. ESTADO DO JOGO E ELEMENTOS DO DOM
+            // =========================================================================
+            let audioCtx = null;
+            let isMuted = false;
+            let deck = [];
+            let deckPointer = 0;
+            let currentJokeText = '';
+            let isTyping = false;
+            let typewriterTimer = null;
+            let isGameActive = false;
+
+            const arcadeMachine = document.getElementById('arcade-machine');
+            const titleScreen = document.getElementById('title-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const btnStart = document.getElementById('btn-start');
+            const btnBack = document.getElementById('btn-back');
+            const btnNextJoke = document.getElementById('btn-next-joke');
+            const btnMuteCover = document.getElementById('btn-mute-cover');
+            const btnMuteGame = document.getElementById('btn-mute-game');
+            const jokeBox = document.getElementById('joke-box');
+            const jokeTextEl = document.getElementById('joke-text');
+            const jokeCounterEl = document.getElementById('joke-counter');
+            const statusIndicatorEl = document.getElementById('status-indicator');
+
+            // =========================================================================
+            // 3. MOTOR DE ÁUDIO 8-BIT (WEB AUDIO API COM PROTEÇÃO TRY/CATCH)
+            // =========================================================================
+            function initAudio() {
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContextClass) {
+                            audioCtx = new AudioContextClass();
+                        }
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                } catch (e) {
+                    // Silencia erros de áudio para nunca bloquear a interface
+                }
+            }
+
+            function playTone(freq, duration, type, volume, delay) {
+                if (isMuted) return;
+                try {
+                    initAudio();
+                    if (!audioCtx) return;
+
+                    const now = audioCtx.currentTime + (delay || 0);
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = type || 'square';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(volume || 0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {
+                    // Ignora falhas de reprodução
+                }
+            }
+
+            function playStartChime() {
+                playTone(523.25, 0.09, 'square', 0.08, 0.00); // C5
+                playTone(659.25, 0.09, 'square', 0.08, 0.08); // E5
+                playTone(783.99, 0.09, 'square', 0.08, 0.16); // G5
+                playTone(1046.5, 0.22, 'square', 0.09, 0.24); // C6
+            }
+
+            function playTypeBlip() {
+                const freq = 380 + Math.random() * 140;
+                playTone(freq, 0.025, 'square', 0.025, 0);
+            }
+
+            function playBaDumTss() {
+                // Ba-Dum
+                playTone(150, 0.11, 'triangle', 0.14, 0.00);
+                playTone(110, 0.14, 'triangle', 0.14, 0.13);
+                // Tss (ruído branco curto)
+                if (isMuted) return;
+                try {
+                    initAudio();
+                    if (!audioCtx) return;
+                    const bufferSize = Math.floor(audioCtx.sampleRate * 0.18);
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.value = 3000;
+
+                    const gain = audioCtx.createGain();
+                    const startAt = audioCtx.currentTime + 0.28;
+                    gain.gain.setValueAtTime(0.09, startAt);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.18);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    noise.start(startAt);
+                } catch (e) {
+                    // Ignora falhas de áudio
+                }
+            }
+
+            function toggleMute() {
+                isMuted = !isMuted;
+                const label = isMuted ? 'SOM: OFF' : 'SOM: ON';
+                btnMuteCover.textContent = label;
+                btnMuteGame.textContent = label;
+                if (!isMuted) {
+                    playTone(660, 0.07, 'square', 0.07, 0);
+                }
+            }
+
+            // =========================================================================
+            // 4. BARALHO DE PIADAS (SEM REPETIÇÃO ATÉ VER TODAS)
+            // =========================================================================
+            function shuffleDeck() {
+                deck = JOKES.map((_, idx) => idx);
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = deck[i];
+                    deck[i] = deck[j];
+                    deck[j] = temp;
+                }
+                deckPointer = 0;
+            }
+
+            function getNextJoke() {
+                if (deck.length === 0 || deckPointer >= deck.length) {
+                    shuffleDeck();
+                }
+                const jokeIndex = deck[deckPointer];
+                const displayNum = deckPointer + 1;
+                deckPointer++;
+                return {
+                    text: JOKES[jokeIndex],
+                    number: displayNum,
+                    total: JOKES.length
+                };
+            }
+
+            // =========================================================================
+            // 5. EFEITO MÁQUINA DE ESCREVER E TRANSIÇÕES
+            // =========================================================================
+            function stopTypewriter() {
+                if (typewriterTimer) {
+                    clearTimeout(typewriterTimer);
+                    typewriterTimer = null;
+                }
+            }
+
+            function finishTypingImmediately() {
+                if (!isTyping) return;
+                stopTypewriter();
+                isTyping = false;
+                jokeTextEl.textContent = currentJokeText;
+                jokeTextEl.classList.remove('typing-cursor');
+                statusIndicatorEl.textContent = 'CONCLUÍDO';
+                playBaDumTss();
+            }
+
+            function triggerShake() {
+                arcadeMachine.classList.remove('shake-anim');
+                void arcadeMachine.offsetWidth;
+                arcadeMachine.classList.add('shake-anim');
+            }
+
+            function showNextJoke() {
+                // Se ainda estiver a escrever, conclui imediatamente o texto atual
+                if (isTyping) {
+                    finishTypingImmediately();
+                    return;
+                }
+
+                const jokeData = getNextJoke();
+                currentJokeText = jokeData.text;
+
+                const paddedNum = String(jokeData.number).padStart(2, '0');
+                const paddedTotal = String(jokeData.total).padStart(2, '0');
+                jokeCounterEl.textContent = `PIADA #${paddedNum} / ${paddedTotal}`;
+                statusIndicatorEl.textContent = 'A ESCREVER...';
+
+                stopTypewriter();
+                isTyping = true;
+                jokeTextEl.textContent = '';
+                jokeTextEl.classList.add('typing-cursor');
+                triggerShake();
+
+                let charIndex = 0;
+                function typeStep() {
+                    if (charIndex < currentJokeText.length) {
+                        jokeTextEl.textContent += currentJokeText.charAt(charIndex);
+                        if (charIndex % 3 === 0) {
+                            playTypeBlip();
+                        }
+                        charIndex++;
+                        typewriterTimer = setTimeout(typeStep, 22);
+                    } else {
+                        isTyping = false;
+                        typewriterTimer = null;
+                        jokeTextEl.classList.remove('typing-cursor');
+                        statusIndicatorEl.textContent = 'CONCLUÍDO';
+                        playBaDumTss();
+                    }
+                }
+
+                typeStep();
+            }
+
+            function startGame() {
+                initAudio();
+                playStartChime();
+                isGameActive = true;
+                titleScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                gameScreen.classList.add('flex');
+                showNextJoke();
+            }
+
+            function returnToCover() {
+                stopTypewriter();
+                isTyping = false;
+                isGameActive = false;
+                playTone(330, 0.08, 'square', 0.07, 0);
+                gameScreen.classList.add('hidden');
+                gameScreen.classList.remove('flex');
+                titleScreen.classList.remove('hidden');
+            }
+
+            // =========================================================================
+            // 6. EVENTOS DE CLIQUE E TECLADO
+            // =========================================================================
+            btnStart.addEventListener('click', startGame);
+            btnBack.addEventListener('click', returnToCover);
+            btnNextJoke.addEventListener('click', showNextJoke);
+            jokeBox.addEventListener('click', showNextJoke);
+            btnMuteCover.addEventListener('click', toggleMute);
+            btnMuteGame.addEventListener('click', toggleMute);
+
+            document.addEventListener('keydown', function (event) {
+                if (event.code === 'Enter' || event.code === 'Space') {
+                    // Evita scroll da página ao carregar no Espaço
+                    event.preventDefault();
+                    if (!isGameActive) {
+                        startGame();
+                    } else {
+                        showNextJoke();
+                    }
+                } else if (event.code === 'Escape' && isGameActive) {
+                    returnToCover();
+                }
+            });
+
+            // Inicializa o baralho logo ao carregar
+            shuffleDeck();
+        })();
+    </script>
+</body>
+</html>

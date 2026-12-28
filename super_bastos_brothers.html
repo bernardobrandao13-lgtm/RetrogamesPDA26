@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Bastos Brothers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      font-family: 'Press Start 2P', monospace;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arcade-wrapper {
+      width: 100%;
+      max-width: 960px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .game-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 78vh;
+      background: #000;
+      border: 4px solid #f59e0b;
+      border-radius: 12px;
+      box-shadow: 0 0 0 4px #111827, 0 18px 45px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Barra de botões rápidos no canto superior direito */
+    .top-hud-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .hud-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(7px, 1.1vw, 9px);
+      padding: 6px 8px;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.82);
+      border: 2px solid #e2e8f0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: #fde047;
+      transform: translateY(-1px);
+    }
+
+    .hud-btn.exit-btn {
+      background: rgba(185, 28, 28, 0.88);
+      border-color: #fecaca;
+    }
+
+    .hud-btn.exit-btn:hover {
+      background: #dc2626;
+      border-color: #ffffff;
+    }
+
+    /* Overlays (Menu Inicial, Vitória, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      text-align: center;
+      background: rgba(8, 12, 24, 0.62);
+      backdrop-filter: blur(2px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .title-box {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 4px solid #fef08a;
+      border-radius: 10px;
+      padding: clamp(10px, 2vw, 16px) clamp(16px, 3vw, 28px);
+      box-shadow: 0 6px 0 #450a0a, 0 12px 24px rgba(0, 0, 0, 0.6);
+      margin-bottom: 10px;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: clamp(16px, 3.2vw, 28px);
+      line-height: 1.25;
+      color: #fef08a;
+      text-shadow: 3px 3px 0 #000;
+      letter-spacing: 1px;
+    }
+
+    .title-box .subtitle {
+      margin-top: 6px;
+      font-size: clamp(8px, 1.3vw, 11px);
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .preview-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 4px 0 8px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 2px solid rgba(254, 240, 138, 0.6);
+      border-radius: 10px;
+      padding: 6px 16px;
+    }
+
+    .preview-strip canvas {
+      display: block;
+    }
+
+    .preview-label {
+      font-size: clamp(7px, 1.15vw, 9px);
+      color: #fde047;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    /* Seletor de Níveis */
+    .level-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 4px 0 10px;
+      max-width: 96%;
+    }
+
+    .level-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(7px, 1.15vw, 9px);
+      padding: 8px 10px;
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.88);
+      border: 3px solid #64748b;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .level-btn:hover {
+      border-color: #fde047;
+      transform: translateY(-2px);
+    }
+
+    .level-btn.selected {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #000;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .retro-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.6vw, 13px);
+      padding: 11px 20px;
+      color: #ffffff;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 0 #052e16, 0 8px 15px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      text-shadow: 2px 2px 0 #000;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .retro-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #052e16;
+    }
+
+    .retro-btn.secondary {
+      font-size: clamp(8px, 1.3vw, 11px);
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 4px 0 #1e3a8a;
+    }
+
+    .controls-guide {
+      background: rgba(0, 0, 0, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: clamp(7px, 1.1vw, 9px);
+      line-height: 1.75;
+      color: #f3f4f6;
+      max-width: 94%;
+    }
+
+    .controls-guide span {
+      color: #fde047;
+    }
+
+    .end-card {
+      background: rgba(15, 23, 42, 0.94);
+      border: 4px solid #facc15;
+      border-radius: 12px;
+      padding: 20px 24px;
+      max-width: 90%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .end-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(13px, 2.3vw, 20px);
+      color: #fde047;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .end-card p {
+      margin: 8px 0;
+      font-size: clamp(9px, 1.3vw, 11px);
+      line-height: 1.8;
+      color: #f8fafc;
+    }
+
+    /* Controlos táteis para telemóvel / tablet */
+    .touch-controls {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 6px;
+      gap: 10px;
+    }
+
+    .touch-dpad {
+      display: flex;
+      gap: 12px;
+    }
+
+    .touch-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      min-width: 64px;
+      height: 52px;
+      padding: 0 16px;
+      color: #fff;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border: 3px solid #94a3b8;
+      border-radius: 12px;
+      box-shadow: 0 4px 0 #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+      border-color: #fde047;
+      background: #475569;
+    }
+
+    .touch-btn.jump-btn {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border-color: #fca5a5;
+      min-width: 112px;
+      font-size: 11px;
+    }
+
+    @media (min-width: 820px) and (pointer: fine) {
+      .touch-controls {
+        opacity: 0.78;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <div class="game-frame">
+      <canvas id="gameCanvas" width="640" height="360"></canvas>
+
+      <!-- Botões rápidos no topo direito -->
+      <div class="top-hud-controls">
+        <button id="musicBtn" class="hud-btn" title="Ligar/Desligar Música">🎵 ON</button>
+        <button id="muteBtn" class="hud-btn" title="Silenciar Som">🔊</button>
+        <button id="exitBtn" class="hud-btn exit-btn hidden" title="Voltar ao Menu Inicial (ESC)">🚪 MENU</button>
+      </div>
+
+      <!-- Menu Inicial -->
+      <div id="start-overlay" class="overlay">
+        <div class="title-box">
+          <h1>SUPER BASTOS<br>BROTHERS</h1>
+          <div class="subtitle">APANHA OS BOLOS DE ARROZ!</div>
+        </div>
+
+        <div class="preview-strip">
+          <canvas id="previewBastos" width="44" height="44"></canvas>
+          <div class="preview-label">BASTOS &times; BOLO DE ARROZ</div>
+          <canvas id="previewBolo" width="44" height="44"></canvas>
+        </div>
+
+        <div class="level-selector" id="levelSelector">
+          <button class="level-btn selected" data-level="0">1-1: Pastelaria ao Sol</button>
+          <button class="level-btn" data-level="1">1-2: Forno Subterrâneo</button>
+          <button class="level-btn" data-level="2">1-3: Telhados ao Pôr-do-Sol</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="playBtn" class="retro-btn">▶ JOGAR</button>
+        </div>
+
+        <div class="controls-guide">
+          <span>MOVER:</span> Setas ou A / D &nbsp;|&nbsp;
+          <span>SALTAR:</span> Espaço, W ou ↑ &nbsp;|&nbsp;
+          <span>CORRER:</span> Shift &nbsp;|&nbsp;
+          <span>MENU:</span> ESC<br>
+          Apanha <span>Bolos de Arroz</span> e procura o <span>Bolo Dourado</span> nos blocos <span>?</span>!
+        </div>
+      </div>
+
+      <!-- Ecrã de Vitória / Nível Concluído -->
+      <div id="victory-overlay" class="overlay hidden">
+        <div class="end-card">
+          <h2 id="victoryTitle">🎉 NÍVEL CONCLUÍDO! 🎉</h2>
+          <p id="victorySubtitle">O Bastos chegou ao castelo!</p>
+          <p id="victoryStats"></p>
+          <div class="btn-row" style="margin-top: 16px;">
+            <button id="nextLevelBtn" class="retro-btn">▶ PRÓXIMO NÍVEL</button>
+            <button id="victoryReplayBtn" class="retro-btn">Jogar Novamente</button>
+            <button id="victoryMenuBtn" class="retro-btn secondary">🚪 Voltar ao Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ecrã de Game Over -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="end-card">
+          <h2 style="color: #f87171;">💀 FIM DE JOGO 💀</h2>
+          <p>Ficaste sem vidas, mas os Bolos de Arroz esperam por ti!</p>
+          <p id="gameoverStats"></p>
+          <div class="btn-row" style="margin-top: 16px;">
+            <button id="gameoverReplayBtn" class="retro-btn">Tentar Novamente</button>
+            <button id="gameoverMenuBtn" class="retro-btn secondary">🚪 Voltar ao Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controlos Táteis -->
+    <div class="touch-controls">
+      <div class="touch-dpad">
+        <button id="touchLeft" class="touch-btn" aria-label="Esquerda">◀</button>
+        <button id="touchRight" class="touch-btn" aria-label="Direita">▶</button>
+      </div>
+      <button id="touchJump" class="touch-btn jump-btn" aria-label="Saltar">SALTAR</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPER BASTOS BROTHERS - Jogo de Plataformas 2D Retro (PT-PT)
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const VIEW_W = 640;
+    const VIEW_H = 360;
+    const TILE = 32;
+
+    // Elementos de UI
+    const startOverlay = document.getElementById('start-overlay');
+    const victoryOverlay = document.getElementById('victory-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const victoryTitle = document.getElementById('victoryTitle');
+    const victorySubtitle = document.getElementById('victorySubtitle');
+    const victoryStats = document.getElementById('victoryStats');
+    const gameoverStats = document.getElementById('gameoverStats');
+    const playBtn = document.getElementById('playBtn');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const victoryReplayBtn = document.getElementById('victoryReplayBtn');
+    const gameoverReplayBtn = document.getElementById('gameoverReplayBtn');
+    const victoryMenuBtn = document.getElementById('victoryMenuBtn');
+    const gameoverMenuBtn = document.getElementById('gameoverMenuBtn');
+    const exitBtn = document.getElementById('exitBtn');
+    const levelButtons = document.querySelectorAll('.level-btn');
+    const musicBtn = document.getElementById('musicBtn');
+    const muteBtn = document.getElementById('muteBtn');
+
+    // =========================================================================
+    // 1. SINTETIZADOR DE ÁUDIO 8-BIT (WEB AUDIO API) - 3 TEMAS MUSICAIS
+    // =========================================================================
+    const AudioEngine = (() => {
+      let audioCtx = null;
+      let isMuted = false;
+      let musicEnabled = true;
+      let musicTimer = null;
+      let noteIndex = 0;
+
+      const melodies = [
+        // Mundo 1-1: Pastelaria ao Sol (clássico alegre)
+        [
+          { f: 659, d: 0.14 }, { f: 659, d: 0.14 }, { f: 0, d: 0.14 }, { f: 659, d: 0.14 },
+          { f: 0, d: 0.14 },   { f: 523, d: 0.14 }, { f: 659, d: 0.24 }, { f: 784, d: 0.28 },
+          { f: 0, d: 0.28 },   { f: 392, d: 0.28 }, { f: 0, d: 0.28 },
+          { f: 523, d: 0.22 }, { f: 0, d: 0.14 },   { f: 392, d: 0.22 }, { f: 0, d: 0.14 },
+          { f: 330, d: 0.24 }, { f: 0, d: 0.12 },   { f: 440, d: 0.18 }, { f: 494, d: 0.18 },
+          { f: 466, d: 0.14 }, { f: 440, d: 0.24 }, { f: 392, d: 0.18 }, { f: 659, d: 0.18 },
+          { f: 784, d: 0.18 }, { f: 880, d: 0.22 }, { f: 698, d: 0.14 }, { f: 784, d: 0.18 },
+          { f: 0, d: 0.14 },   { f: 659, d: 0.18 }, { f: 523, d: 0.14 }, { f: 587, d: 0.14 },
+          { f: 494, d: 0.28 }, { f: 0, d: 0.20 }
+        ],
+        // Mundo 1-2: Forno Subterrâneo (misterioso e ritmado)
+        [
+          { f: 262, d: 0.15 }, { f: 523, d: 0.15 }, { f: 220, d: 0.15 }, { f: 440, d: 0.15 },
+          { f: 233, d: 0.15 }, { f: 466, d: 0.15 }, { f: 0, d: 0.30 },
+          { f: 262, d: 0.15 }, { f: 523, d: 0.15 }, { f: 220, d: 0.15 }, { f: 440, d: 0.15 },
+          { f: 233, d: 0.15 }, { f: 466, d: 0.15 }, { f: 0, d: 0.30 },
+          { f: 175, d: 0.15 }, { f: 349, d: 0.15 }, { f: 147, d: 0.15 }, { f: 294, d: 0.15 },
+          { f: 156, d: 0.15 }, { f: 311, d: 0.15 }, { f: 0, d: 0.30 },
+          { f: 311, d: 0.12 }, { f: 294, d: 0.12 }, { f: 277, d: 0.12 }, { f: 262, d: 0.24 },
+          { f: 0, d: 0.20 }
+        ],
+        // Mundo 1-3: Telhados ao Pôr-do-Sol (épico e acelerado)
+        [
+          { f: 523, d: 0.12 }, { f: 659, d: 0.12 }, { f: 784, d: 0.12 }, { f: 1046, d: 0.24 },
+          { f: 880, d: 0.12 }, { f: 784, d: 0.12 }, { f: 659, d: 0.24 },
+          { f: 587, d: 0.12 }, { f: 698, d: 0.12 }, { f: 880, d: 0.12 }, { f: 784, d: 0.24 },
+          { f: 659, d: 0.12 }, { f: 587, d: 0.12 }, { f: 523, d: 0.24 },
+          { f: 440, d: 0.12 }, { f: 523, d: 0.12 }, { f: 659, d: 0.12 }, { f: 784, d: 0.24 },
+          { f: 698, d: 0.12 }, { f: 659, d: 0.12 }, { f: 587, d: 0.24 },
+          { f: 494, d: 0.14 }, { f: 587, d: 0.14 }, { f: 784, d: 0.26 }, { f: 0, d: 0.16 }
+        ]
+      ];
+
+      function init() {
+        try {
+          if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {}
+      }
+
+      function playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null) {
+        if (isMuted || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      function sfxJump() { init(); playTone(260, 0.16, 'square', 0.08, 620); }
+      function sfxBolo() {
+        init();
+        playTone(988, 0.07, 'square', 0.08);
+        setTimeout(() => playTone(1319, 0.18, 'square', 0.08), 65);
+      }
+      function sfxBump() { init(); playTone(150, 0.09, 'triangle', 0.12, 85); }
+      function sfxStomp() { init(); playTone(420, 0.11, 'square', 0.09, 140); }
+      function sfxPowerUp() {
+        init();
+        [440, 554, 659, 880, 1108].forEach((n, i) => {
+          setTimeout(() => playTone(n, 0.09, 'square', 0.08), i * 55);
+        });
+      }
+      function sfxHurt() {
+        init();
+        playTone(360, 0.12, 'sawtooth', 0.09, 120);
+        setTimeout(() => playTone(220, 0.25, 'sawtooth', 0.09, 80), 110);
+      }
+      function sfxVictory() {
+        init();
+        stopMusic();
+        [523, 659, 784, 1046, 784, 1046].forEach((n, i) => {
+          setTimeout(() => playTone(n, i === 5 ? 0.45 : 0.13, 'square', 0.09), i * 130);
+        });
+      }
+
+      function startMusic() {
+        init();
+        stopMusic();
+        if (!musicEnabled || isMuted) return;
+        noteIndex = 0;
+        function nextNote() {
+          if (!musicEnabled || isMuted || gameState !== 'playing') return;
+          const activeMelody = melodies[currentLevel % melodies.length];
+          const n = activeMelody[noteIndex % activeMelody.length];
+          const wave = currentLevel === 1 ? 'triangle' : 'square';
+          const vol = currentLevel === 1 ? 0.055 : 0.035;
+          if (n.f > 0) playTone(n.f, n.d * 0.85, wave, vol);
+          noteIndex++;
+          musicTimer = setTimeout(nextNote, n.d * 1000);
+        }
+        nextNote();
+      }
+
+      function stopMusic() {
+        if (musicTimer) {
+          clearTimeout(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      function toggleMute() {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+        if (isMuted) stopMusic();
+        else if (gameState === 'playing' && musicEnabled) startMusic();
+      }
+
+      function toggleMusic() {
+        musicEnabled = !musicEnabled;
+        musicBtn.textContent = musicEnabled ? '🎵 ON' : '🎵 OFF';
+        if (!musicEnabled) stopMusic();
+        else if (gameState === 'playing' && !isMuted) startMusic();
+      }
+
+      return { sfxJump, sfxBolo, sfxBump, sfxStomp, sfxPowerUp, sfxHurt, sfxVictory, startMusic, stopMusic, toggleMute, toggleMusic };
+    })();
+
+    // =========================================================================
+    // 2. SPRITES: BASTOS (PIXEL-ART) + BOLO DE ARROZ ULTRA-REALISTA + INIMIGOS
+    // =========================================================================
+    function createPixelSprite(matrix, palette, scale = 2) {
+      const h = matrix.length;
+      const w = matrix[0].length;
+      const c = document.createElement('canvas');
+      c.width = w * scale;
+      c.height = h * scale;
+      const g = c.getContext('2d');
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const ch = matrix[y][x];
+          if (ch !== '.' && palette[ch]) {
+            g.fillStyle = palette[ch];
+            g.fillRect(x * scale, y * scale, scale, scale);
+          }
+        }
+      }
+      return c;
+    }
+
+    // Paleta do Bastos: cabelo loiro platinado, óculos de sol pretos, barba densa, t-shirt branca, ganga escura e relógio prateado
+    const BASTOS_PALETTE = {
+      'H': '#f7f1c8', // Loiro platinado claro
+      'h': '#dfd297', // Sombra cabelo platinado
+      'S': '#e8b48a', // Pele
+      's': '#cc9268', // Sombra pele
+      'G': '#111111', // Armação óculos de sol
+      'L': '#2a2e38', // Lentes escuras
+      'l': '#6b7280', // Reflexo lentes
+      'B': '#231812', // Barba densa
+      'b': '#3b281e', // Textura barba
+      'W': '#ffffff', // T-shirt branca
+      'w': '#d1d5db', // Sombra t-shirt
+      'J': '#1e3a5f', // Calças de ganga escuras
+      'j': '#132640', // Sombra ganga
+      'K': '#f3f4f6', // Ténis brancos
+      'k': '#374151', // Sola ténis
+      'R': '#cbd5e1'  // Relógio prateado no pulso
+    };
+
+    const BASTOS_IDLE_M = [
+      '....hHHHHHHh....',
+      '...hHHHHHHHHh...',
+      '...HSSSSSSSSS...',
+      '...SGGGGGGGGG...',
+      '...SGLLGGLLGS...',
+      '...SGGGGGGGGG...',
+      '...BSsSSSSsSB...',
+      '...BBBBBBBBBB...',
+      '....BBbBBbBB....',
+      '...wWWWWWWWWw...',
+      '..SWWWWWWWWWWS..',
+      '..RWWWWWWWWWWs..',
+      '...wWWWWWWWWw...',
+      '....JJJ..JJJ....',
+      '....jjj..jjj....',
+      '...KKKk..kKKK...'
+    ];
+
+    const BASTOS_WALK1_M = [
+      '....hHHHHHHh....',
+      '...hHHHHHHHHh...',
+      '...HSSSSSSSSS...',
+      '...SGGGGGGGGG...',
+      '...SGLLGGLLGS...',
+      '...SGGGGGGGGG...',
+      '...BSsSSSSsSB...',
+      '...BBBBBBBBBB...',
+      '....BBbBBbBB....',
+      '...wWWWWWWWWw...',
+      '..RWWWWWWWWWWw..',
+      '...SWWWWWWWWS...',
+      '...wWWWWWWWWw...',
+      '...JJJ....JJJ...',
+      '..jjj......jjj..',
+      '..KKKk....kKKK..'
+    ];
+
+    const BASTOS_WALK2_M = [
+      '....hHHHHHHh....',
+      '...hHHHHHHHHh...',
+      '...HSSSSSSSSS...',
+      '...SGGGGGGGGG...',
+      '...SGLLGGLLGS...',
+      '...SGGGGGGGGG...',
+      '...BSsSSSSsSB...',
+      '...BBBBBBBBBB...',
+      '....BBbBBbBB....',
+      '...wWWWWWWWWw...',
+      '...WWWWWWWWWS...',
+      '...wWWWWWWWR....',
+      '...wWWWWWWWWw...',
+      '.....JJJJJJ.....',
+      '....jjj..jjj....',
+      '....KKk..kKK....'
+    ];
+
+    const BASTOS_JUMP_M = [
+      '....hHHHHHHh....',
+      '...hHHHHHHHHh...',
+      '...HSSSSSSSSS...',
+      '...SGGGGGGGGG...',
+      '...SGLLGGLLGS...',
+      '...SGGGGGGGGG...',
+      '...BSsSSSSsSB...',
+      '...BBBBBBBBBB...',
+      '....BBbBBbBB..S.',
+      '..SwWWWWWWWWwWR.',
+      '..RWWWWWWWWWWw..',
+      '...wWWWWWWWWw...',
+      '...JJJ....JJJ...',
+      '..jjj......jjj..',
+      '..KKk......kKK..',
+      '................'
+    ];
+
+    const BASTOS_HURT_M = [
+      '....hHHHHHHh....',
+      '...hHHHHHHHHh...',
+      '...HSSSSSSSSS...',
+      '...SGGGGGGGGG...',
+      '...SGlLGGGlLS...',
+      '...SGGGGGGGGG...',
+      '...BSsSSSSsSB...',
+      '...BBBBBBBBBB...',
+      '..S.BBbBBbBB.S..',
+      '..RWWWWWWWWWWs..',
+      '...wWWWWWWWWw...',
+      '...wWWWWWWWWw...',
+      '...JJJ....JJJ...',
+      '...jjj....jjj...',
+      '..KKKk....kKKK..',
+      '................'
+    ];
+
+    const ENEMY_PALETTE = {
+      'C': '#92400e', 'c': '#78350f', 'd': '#451a03',
+      'W': '#ffffff', 'K': '#111111', 'F': '#fcd34d'
+    };
+
+    const ENEMY_WALK1_M = [
+      '.....CCCCCC.....',
+      '...CCCCCCCCCC...',
+      '..CCCCCCCCCCCC..',
+      '.CCCcCCCCCCcCCC.',
+      '.CCCKWCCCCWKCCC.',
+      '.CCCKWCCCCWKCCC.',
+      '.CCCCCCCCCCCCCC.',
+      '..cccccccccccc..',
+      '....FFFFFFFF....',
+      '...FFFFFFFFFF...',
+      '...FFFFFFFFFF...',
+      '..dddd....dddd..',
+      '..dddd....dddd..',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const ENEMY_WALK2_M = [
+      '.....CCCCCC.....',
+      '...CCCCCCCCCC...',
+      '..CCCCCCCCCCCC..',
+      '.CCCcCCCCCCcCCC.',
+      '.CCCKWCCCCWKCCC.',
+      '.CCCKWCCCCWKCCC.',
+      '.CCCCCCCCCCCCCC.',
+      '..cccccccccccc..',
+      '....FFFFFFFF....',
+      '...FFFFFFFFFF...',
+      '...FFFFFFFFFF...',
+      '....ddd..ddd....',
+      '...dddd..dddd...',
+      '................',
+      '................',
+      '................'
+    ];
+
+    const ENEMY_SQUISH_M = [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '..CCCCCCCCCCCC..',
+      '.CCCKWCCCCWKCCC.',
+      '.cccccccccccccc.',
+      '..dddddddddddd..',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+
+    // Gerador de Bolo de Arroz tradicional português ULTRA-REALISTA (128x128 alta definição)
+    function createRealisticBoloSprite(isGold = false) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = true;
+
+      // Aura dourada radiante para o Power-up (Bolo de Arroz Dourado)
+      if (isGold) {
+        const aura = g.createRadialGradient(64, 62, 16, 64, 62, 62);
+        aura.addColorStop(0, 'rgba(255, 251, 200, 0.92)');
+        aura.addColorStop(0.55, 'rgba(250, 204, 21, 0.5)');
+        aura.addColorStop(0.85, 'rgba(245, 158, 11, 0.18)');
+        aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        g.fillStyle = aura;
+        g.fillRect(0, 0, 128, 128);
+      }
+
+      // Sombra de contacto suave na base
+      g.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      g.beginPath();
+      g.ellipse(64, 114, 35, 8, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // 1. CÚPULA ORGÂNICA DO BOLO COZIDO
+      g.save();
+      g.beginPath();
+      g.moveTo(22, 54);
+      g.bezierCurveTo(18, 36, 30, 20, 48, 16);
+      g.bezierCurveTo(58, 13, 72, 13, 82, 17);
+      g.bezierCurveTo(100, 21, 110, 36, 106, 54);
+      g.closePath();
+
+      const domeGrad = g.createRadialGradient(54, 30, 6, 64, 42, 48);
+      if (isGold) {
+        domeGrad.addColorStop(0, '#fffdf0');
+        domeGrad.addColorStop(0.32, '#fde047');
+        domeGrad.addColorStop(0.68, '#f59e0b');
+        domeGrad.addColorStop(0.92, '#b45309');
+        domeGrad.addColorStop(1, '#78350f');
+      } else {
+        domeGrad.addColorStop(0, '#fae08c');
+        domeGrad.addColorStop(0.28, '#e8a838');
+        domeGrad.addColorStop(0.62, '#c8731b');
+        domeGrad.addColorStop(0.88, '#96470c');
+        domeGrad.addColorStop(1, '#612904');
+      }
+      g.fillStyle = domeGrad;
+      g.fill();
+      g.clip();
+
+      // Textura micro-porosa da crosta
+      for (let i = 0; i < 85; i++) {
+        const px = 22 + ((i * 37) % 84);
+        const py = 14 + ((i * 23) % 40);
+        const r = 0.8 + (i % 3) * 0.5;
+        g.fillStyle = i % 2 === 0 ? 'rgba(90, 35, 5, 0.22)' : 'rgba(255, 235, 175, 0.25)';
+        g.beginPath();
+        g.arc(px, py, r, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Fendas de cozedura revelando o interior amarelo fofo
+      g.lineCap = 'round';
+      g.strokeStyle = isGold ? 'rgba(255, 255, 230, 0.85)' : 'rgba(253, 224, 128, 0.72)';
+      g.lineWidth = 4.2;
+      g.beginPath();
+      g.moveTo(41, 31);
+      g.quadraticCurveTo(62, 23, 85, 33);
+      g.moveTo(57, 27);
+      g.quadraticCurveTo(64, 37, 73, 44);
+      g.stroke();
+
+      g.strokeStyle = isGold ? 'rgba(146, 64, 14, 0.65)' : 'rgba(92, 34, 4, 0.68)';
+      g.lineWidth = 2.0;
+      g.beginPath();
+      g.moveTo(42, 31.5);
+      g.quadraticCurveTo(62, 24, 84, 33.5);
+      g.moveTo(57.5, 28);
+      g.quadraticCurveTo(64.5, 37.5, 72.5, 44);
+      g.stroke();
+
+      // Sombra caramelizada junto ao papel
+      const rimGrad = g.createLinearGradient(0, 44, 0, 56);
+      rimGrad.addColorStop(0, 'rgba(90, 30, 0, 0)');
+      rimGrad.addColorStop(1, 'rgba(70, 22, 0, 0.55)');
+      g.fillStyle = rimGrad;
+      g.fillRect(18, 44, 92, 14);
+      g.restore();
+
+      g.strokeStyle = isGold ? '#78350f' : '#542104';
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(22, 54);
+      g.bezierCurveTo(18, 36, 30, 20, 48, 16);
+      g.bezierCurveTo(58, 13, 72, 13, 82, 17);
+      g.bezierCurveTo(100, 21, 110, 36, 106, 54);
+      g.stroke();
+
+      // 2. AÇÚCAR GRANULADO CRISTALINO NO TOPO
+      const sugarGrains = [
+        [44, 24, 2.5], [52, 20, 3.0], [61, 18, 2.8], [71, 19, 3.1], [80, 23, 2.6],
+        [37, 30, 2.4], [47, 29, 3.2], [56, 26, 2.6], [66, 26, 3.0], [76, 29, 2.9],
+        [87, 31, 2.4], [40, 37, 2.5], [51, 35, 2.8], [62, 34, 2.9], [73, 36, 2.7],
+        [83, 38, 2.3], [58, 21, 2.2], [68, 22, 2.4], [49, 41, 2.2], [69, 42, 2.4],
+        [79, 43, 2.1], [44, 44, 2.0], [59, 43, 2.3], [91, 37, 2.0], [34, 36, 2.0]
+      ];
+      for (const [sx, sy, sr] of sugarGrains) {
+        g.fillStyle = 'rgba(85, 35, 5, 0.35)';
+        g.beginPath();
+        g.arc(sx + 0.8, sy + 1.0, sr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = isGold ? '#ffffff' : 'rgba(255, 253, 245, 0.94)';
+        g.beginPath();
+        g.arc(sx, sy, sr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.fillRect(sx - sr * 0.4, sy - sr * 0.4, 1.3, 1.3);
+      }
+
+      // 3. PAPEL DE PASTELARIA CILÍNDRICO
+      g.save();
+      g.beginPath();
+      g.moveTo(22, 50);
+      g.quadraticCurveTo(64, 59, 106, 50);
+      g.lineTo(97, 108);
+      g.quadraticCurveTo(64, 117, 31, 108);
+      g.closePath();
+
+      const paperGrad = g.createLinearGradient(22, 50, 106, 50);
+      if (isGold) {
+        paperGrad.addColorStop(0, '#fde047');
+        paperGrad.addColorStop(0.22, '#fffef0');
+        paperGrad.addColorStop(0.58, '#fef9c3');
+        paperGrad.addColorStop(0.85, '#facc15');
+        paperGrad.addColorStop(1, '#ca8a04');
+      } else {
+        paperGrad.addColorStop(0, '#cdc5b6');
+        paperGrad.addColorStop(0.18, '#faf8f2');
+        paperGrad.addColorStop(0.45, '#ffffff');
+        paperGrad.addColorStop(0.78, '#f0ebe0');
+        paperGrad.addColorStop(1, '#b8afa0');
+      }
+      g.fillStyle = paperGrad;
+      g.fill();
+      g.clip();
+
+      // Absorção subtil de manteiga no rebordo superior do papel
+      const greaseGrad = g.createLinearGradient(0, 50, 0, 72);
+      greaseGrad.addColorStop(0, isGold ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 158, 72, 0.34)');
+      greaseGrad.addColorStop(0.6, isGold ? 'rgba(245, 158, 11, 0.12)' : 'rgba(217, 158, 72, 0.10)');
+      greaseGrad.addColorStop(1, 'rgba(217, 158, 72, 0)');
+      g.fillStyle = greaseGrad;
+      g.fillRect(20, 48, 88, 26);
+
+      // Dobras verticais do papel
+      for (const fx of [36, 52, 68, 84, 96]) {
+        g.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(fx, 52);
+        g.lineTo(fx + (fx < 64 ? 3 : -3), 114);
+        g.stroke();
+
+        g.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        g.lineWidth = 1.0;
+        g.beginPath();
+        g.moveTo(fx + 1.5, 52);
+        g.lineTo(fx + 1.5 + (fx < 64 ? 3 : -3), 114);
+        g.stroke();
+      }
+
+      // 4. RISCAS E TIPOGRAFIA CLÁSSICA "BOLO DE ARROZ"
+      const blueInk = isGold ? '#b91c1c' : '#1d4ed8';
+      const redInk = isGold ? '#92400e' : '#dc2626';
+
+      g.strokeStyle = blueInk;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(23, 64);
+      g.quadraticCurveTo(64, 72, 105, 64);
+      g.stroke();
+
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(24, 68);
+      g.quadraticCurveTo(64, 76, 104, 68);
+      g.stroke();
+
+      g.fillStyle = blueInk;
+      g.font = 'bold 12px Georgia, serif';
+      g.textAlign = 'center';
+      g.fillText('BOLO DE', 64, 83);
+
+      g.fillStyle = redInk;
+      g.font = 'bold 14px Georgia, serif';
+      g.fillText('ARROZ', 64, 97);
+
+      g.strokeStyle = blueInk;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(28, 100);
+      g.quadraticCurveTo(64, 108, 100, 100);
+      g.stroke();
+
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(29, 104);
+      g.quadraticCurveTo(64, 112, 99, 104);
+      g.stroke();
+
+      g.restore();
+
+      g.strokeStyle = isGold ? '#78350f' : '#4a3728';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(22, 50);
+      g.quadraticCurveTo(64, 59, 106, 50);
+      g.lineTo(97, 108);
+      g.quadraticCurveTo(64, 117, 31, 108);
+      g.closePath();
+      g.stroke();
+
+      return c;
+    }
+
+    const SPRITES = {
+      idle: createPixelSprite(BASTOS_IDLE_M, BASTOS_PALETTE, 2),
+      walk1: createPixelSprite(BASTOS_WALK1_M, BASTOS_PALETTE, 2),
+      walk2: createPixelSprite(BASTOS_WALK2_M, BASTOS_PALETTE, 2),
+      jump: createPixelSprite(BASTOS_JUMP_M, BASTOS_PALETTE, 2),
+      hurt: createPixelSprite(BASTOS_HURT_M, BASTOS_PALETTE, 2),
+      enemy1: createPixelSprite(ENEMY_WALK1_M, ENEMY_PALETTE, 2),
+      enemy2: createPixelSprite(ENEMY_WALK2_M, ENEMY_PALETTE, 2),
+      enemySquish: createPixelSprite(ENEMY_SQUISH_M, ENEMY_PALETTE, 2),
+      bolo: createRealisticBoloSprite(false),
+      boloGold: createRealisticBoloSprite(true)
+    };
+
+    // Desenhar miniaturas no menu inicial
+    function drawMenuPreviews() {
+      const pb = document.getElementById('previewBastos').getContext('2d');
+      pb.imageSmoothingEnabled = false;
+      pb.clearRect(0, 0, 44, 44);
+      pb.drawImage(SPRITES.idle, 6, 6, 32, 32);
+
+      const pbolo = document.getElementById('previewBolo').getContext('2d');
+      pbolo.imageSmoothingEnabled = true;
+      pbolo.clearRect(0, 0, 44, 44);
+      pbolo.drawImage(SPRITES.bolo, 2, 2, 40, 40);
+    }
+
+    // =========================================================================
+    // 3. ESTADO DO JOGO E CONSTRUÇÃO DOS 3 MUNDOS (1-1, 1-2, 1-3)
+    // =========================================================================
+    const LEVELS = [
+      { id: '1-1', name: 'Pastelaria ao Sol', theme: 'day' },
+      { id: '1-2', name: 'Forno Subterrâneo', theme: 'cave' },
+      { id: '1-3', name: 'Telhados ao Pôr-do-Sol', theme: 'sunset' }
+    ];
+
+    let currentLevel = 0;
+    let selectedStartLevel = 0;
+    let gameState = 'title'; // 'title', 'playing', 'victory_seq', 'victory', 'gameover'
+    let score = 0;
+    let bolosCount = 0;
+    let lives = 3;
+    let timeLeft = 400;
+    let timeAccum = 0;
+    let cameraX = 0;
+    let animTick = 0;
+
+    const LEVEL_COLS = 135;
+    const LEVEL_ROWS = 12;
+    const LEVEL_W = LEVEL_COLS * TILE;
+
+    let tiles = [];
+    let bumpBlocks = [];
+    let bolos = [];
+    let powerUps = [];
+    let enemies = [];
+    let platforms = [];
+    let popups = [];
+    let particles = [];
+    let flagpole = { x: 122 * TILE, y: 2 * TILE, h: 8 * TILE, flagY: 2 * TILE + 12 };
+    let castleX = 127 * TILE;
+
+    const player = {
+      x: 3 * TILE,
+      y: 8 * TILE,
+      w: 24,
+      h: 30,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: false,
+      coyoteTimer: 0,
+      jumpBuffer: 0,
+      isBig: false,
+      invulnTimer: 0,
+      dead: false,
+      deadTimer: 0,
+      walkAnim: 0
+    };
+
+    const keys = {
+      left: false,
+      right: false,
+      jump: false,
+      jumpJustPressed: false,
+      sprint: false
+    };
+
+    function buildLevel(levelIdx = currentLevel) {
+      tiles = Array.from({ length: LEVEL_ROWS }, () => Array(LEVEL_COLS).fill(null));
+      bumpBlocks = [];
+      bolos = [];
+      powerUps = [];
+      enemies = [];
+      platforms = [];
+      popups = [];
+      particles = [];
+      flagpole = { x: 122 * TILE, y: 2 * TILE, h: 8 * TILE, flagY: 2 * TILE + 12 };
+
+      const setTile = (r, c, type, reward = 'bolo') => {
+        if (r >= 0 && r < LEVEL_ROWS && c >= 0 && c < LEVEL_COLS) {
+          tiles[r][c] = { type, reward, used: false, offsetY: 0 };
+        }
+      };
+
+      const addPipe = (col, height) => {
+        const topRow = 10 - height;
+        setTile(topRow, col, 'pipeTL');
+        setTile(topRow, col + 1, 'pipeTR');
+        for (let r = topRow + 1; r < 10; r++) {
+          setTile(r, col, 'pipeBL');
+          setTile(r, col + 1, 'pipeBR');
+        }
+      };
+
+      const addBolo = (col, row) => {
+        bolos.push({
+          x: col * TILE + 2,
+          y: row * TILE + 2,
+          w: 28,
+          h: 28,
+          collected: false,
+          phase: Math.random() * Math.PI * 2
+        });
+      };
+
+      const addEnemy = (col, row = 9, speed = -1.15, jumper = false) => {
+        enemies.push({
+          x: col * TILE,
+          y: row * TILE + 2,
+          w: 28,
+          h: 30,
+          vx: speed,
+          vy: 0,
+          jumper,
+          jumpCd: 40 + Math.floor(Math.random() * 60),
+          alive: true,
+          squishTimer: 0
+        });
+      };
+
+      const addPlatform = (col, row, wTiles, dx, dy, speed) => {
+        platforms.push({
+          startX: col * TILE,
+          startY: row * TILE,
+          x: col * TILE,
+          y: row * TILE,
+          prevX: col * TILE,
+          prevY: row * TILE,
+          w: wTiles * TILE,
+          h: 14,
+          dx: dx * TILE,
+          dy: dy * TILE,
+          speed,
+          phase: 0
+        });
+      };
+
+      if (levelIdx === 0) {
+        // MUNDO 1-1: PASTELARIA AO SOL
+        const gaps = [[34, 36], [68, 70], [98, 100]];
+        for (let c = 0; c < LEVEL_COLS; c++) {
+          if (!gaps.some(([a, b]) => c >= a && c <= b)) {
+            setTile(10, c, 'ground');
+            setTile(11, c, 'ground');
+          }
+        }
+
+        setTile(6, 11, 'qblock', 'bolo');
+        setTile(6, 15, 'brick');
+        setTile(6, 16, 'qblock', 'gold');
+        setTile(6, 17, 'brick');
+        setTile(6, 18, 'qblock', 'bolo');
+        setTile(6, 19, 'brick');
+        setTile(3, 17, 'qblock', 'bolo');
+
+        addBolo(14, 4); addBolo(15, 3); addBolo(16, 2.5);
+        addBolo(18, 2.5); addBolo(19, 3); addBolo(20, 4);
+        addEnemy(17, 9);
+
+        addPipe(23, 2);
+        addBolo(23.5, 6.5);
+        addPipe(29, 3);
+        addEnemy(26, 9);
+
+        addBolo(34, 7.5); addBolo(35, 6.8); addBolo(36, 7.5);
+
+        for (let c = 40; c <= 46; c++) setTile(6, c, c % 2 === 0 ? 'brick' : 'qblock', 'bolo');
+        addBolo(41, 4.5); addBolo(43, 4.5); addBolo(45, 4.5);
+        addEnemy(42, 9); addEnemy(45, 9);
+
+        for (let c = 49; c <= 55; c++) {
+          setTile(3, c, 'brick');
+          addBolo(c, 1.8);
+        }
+
+        addPipe(57, 3);
+        addEnemy(53, 9); addEnemy(62, 9);
+
+        setTile(6, 61, 'brick'); setTile(6, 62, 'qblock', 'gold'); setTile(6, 63, 'brick');
+        addBolo(61, 4.5); addBolo(62, 4.5); addBolo(63, 4.5);
+
+        addBolo(68, 7.2); addBolo(69, 6.5); addBolo(70, 7.2);
+
+        for (let step = 0; step < 3; step++) {
+          for (let r = 9 - step; r <= 9; r++) setTile(r, 74 + step, 'hard');
+        }
+        addBolo(75, 6.5); addBolo(76, 5.5);
+
+        addPipe(80, 2);
+        addEnemy(84, 9); addEnemy(87, 9);
+
+        for (let c = 84; c <= 91; c++) {
+          setTile(6, c, c === 87 || c === 88 ? 'qblock' : 'brick', 'bolo');
+          addBolo(c, 4.8);
+        }
+
+        addPipe(93, 3);
+        addBolo(98, 7.2); addBolo(99, 6.5); addBolo(100, 7.2);
+
+        addEnemy(104, 9); addEnemy(107, 9);
+        setTile(6, 104, 'qblock', 'bolo'); setTile(6, 105, 'brick'); setTile(6, 106, 'qblock', 'bolo');
+
+        for (let step = 0; step < 8; step++) {
+          for (let r = 9 - step; r <= 9; r++) setTile(r, 111 + step, 'hard');
+          if (step % 2 === 1) addBolo(111 + step, 8 - step);
+        }
+        setTile(9, 122, 'hard');
+
+      } else if (levelIdx === 1) {
+        // MUNDO 1-2: FORNO SUBTERRÂNEO
+        const gaps = [[28, 31], [54, 58], [84, 88], [102, 105]];
+        for (let c = 0; c < LEVEL_COLS; c++) {
+          if (!gaps.some(([a, b]) => c >= a && c <= b)) {
+            setTile(10, c, 'ground');
+            setTile(11, c, 'ground');
+          }
+          if (c >= 4 && c <= 112) setTile(0, c, 'brick');
+        }
+
+        setTile(6, 10, 'qblock', 'gold');
+        setTile(6, 11, 'qblock', 'bolo');
+        setTile(6, 12, 'qblock', 'bolo');
+        addBolo(10, 4.5); addBolo(11, 4.5); addBolo(12, 4.5);
+        addEnemy(16, 9, -1.45, false);
+
+        for (let c = 18; c <= 25; c++) {
+          setTile(6, c, 'brick');
+          addBolo(c, 4.8);
+        }
+        addEnemy(22, 9, -1.5, true);
+
+        addPlatform(28, 8, 3, 2.5, 0, 0.032);
+        addBolo(29, 6.2); addBolo(30, 5.8); addBolo(31, 6.2);
+
+        addPipe(35, 2);
+        addPipe(41, 3);
+        addEnemy(38, 9, -1.5, false);
+        addBolo(38, 6.5); addBolo(39, 6.5);
+
+        for (let c = 45; c <= 52; c++) {
+          setTile(4, c, c === 48 ? 'qblock' : 'brick', 'bolo');
+          addBolo(c, 2.8);
+        }
+        addEnemy(47, 9, -1.55, true);
+        addEnemy(51, 9, -1.4, false);
+
+        addPlatform(55, 7, 3, 0, 2.2, 0.035);
+        addBolo(56, 4.8); addBolo(57, 4.8);
+
+        setTile(6, 62, 'brick'); setTile(6, 63, 'qblock', 'gold'); setTile(6, 64, 'brick');
+        setTile(6, 65, 'qblock', 'bolo'); setTile(6, 66, 'brick');
+        addEnemy(64, 9, -1.6, false);
+        addEnemy(69, 9, -1.55, true);
+
+        addPipe(72, 3);
+        addPipe(78, 2);
+        addBolo(75, 5.5); addBolo(76, 5.5);
+
+        addPlatform(85, 7.5, 3, 2.5, 0, 0.038);
+        addBolo(86, 5.8); addBolo(87, 5.8);
+
+        for (let c = 92; c <= 98; c++) {
+          setTile(6, c, c % 2 === 0 ? 'qblock' : 'brick', 'bolo');
+          addBolo(c, 4.6);
+        }
+        addEnemy(95, 9, -1.6, true);
+
+        addBolo(102.5, 7); addBolo(103.5, 6.2); addBolo(104.5, 7);
+
+        for (let step = 0; step < 7; step++) {
+          for (let r = 9 - step; r <= 9; r++) setTile(r, 112 + step, 'hard');
+        }
+        setTile(9, 122, 'hard');
+
+      } else {
+        // MUNDO 1-3: TELHADOS AO PÔR-DO-SOL
+        for (let c = 0; c <= 14; c++) { setTile(10, c, 'ground'); setTile(11, c, 'ground'); }
+        for (let c = 108; c < LEVEL_COLS; c++) { setTile(10, c, 'ground'); setTile(11, c, 'ground'); }
+
+        setTile(6, 9, 'qblock', 'gold');
+        addBolo(11, 7.5); addBolo(12, 7.0); addBolo(13, 7.5);
+
+        for (let c = 17; c <= 26; c++) setTile(8, c, 'hard');
+        addBolo(19, 6.5); addBolo(21, 6.0); addBolo(23, 6.5);
+        addEnemy(22, 7, -1.4, false);
+
+        addPlatform(29, 7.5, 3, 2.5, 0, 0.035);
+        addBolo(30, 5.8); addBolo(31, 5.4); addBolo(32, 5.8);
+
+        for (let c = 36; c <= 46; c++) setTile(7, c, 'hard');
+        setTile(3, 40, 'qblock', 'bolo');
+        setTile(3, 41, 'brick');
+        setTile(3, 42, 'qblock', 'bolo');
+        addEnemy(39, 6, -1.5, true);
+        addEnemy(44, 6, -1.5, false);
+
+        addPlatform(49, 6.5, 3, 0, 2.2, 0.038);
+        addBolo(50, 4.2); addBolo(51, 4.2);
+
+        for (let c = 55; c <= 65; c++) setTile(8, c, 'hard');
+        for (let c = 58; c <= 62; c++) {
+          setTile(4, c, c === 60 ? 'qblock' : 'brick', 'gold');
+          addBolo(c, 2.6);
+        }
+        addEnemy(59, 7, -1.6, true);
+        addEnemy(63, 7, -1.5, false);
+
+        addPlatform(68, 7.5, 3, 2.2, 0, 0.04);
+        addBolo(70, 5.5); addBolo(71, 5.5);
+        addPlatform(76, 6.5, 3, 0, 2.0, 0.042);
+        addBolo(77, 4.5); addBolo(78, 4.5);
+
+        for (let c = 82; c <= 93; c++) setTile(7, c, 'hard');
+        addBolo(84, 5.2); addBolo(85, 4.5); addBolo(86, 4.0);
+        addBolo(88, 4.0); addBolo(89, 4.5); addBolo(90, 5.2);
+        addEnemy(86, 6, -1.65, true);
+        addEnemy(91, 6, -1.6, false);
+
+        addPlatform(97, 7.5, 3, 3.0, 0, 0.042);
+        addBolo(99, 5.6); addBolo(100, 5.2); addBolo(101, 5.6);
+
+        for (let step = 0; step < 8; step++) {
+          for (let r = 9 - step; r <= 9; r++) setTile(r, 111 + step, 'hard');
+          addBolo(111 + step, 8 - step);
+        }
+        setTile(9, 122, 'hard');
+      }
+    }
+
+    function resetPlayer(resetSize = false) {
+      if (resetSize) {
+        player.isBig = false;
+        player.h = 30;
+      } else {
+        player.h = player.isBig ? 38 : 30;
+      }
+      player.x = 3 * TILE;
+      player.y = 10 * TILE - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.onGround = false;
+      player.coyoteTimer = 0;
+      player.jumpBuffer = 0;
+      player.invulnTimer = 0;
+      player.dead = false;
+      player.deadTimer = 0;
+      cameraX = 0;
+    }
+
+    function startNewGame(levelIdx = selectedStartLevel) {
+      currentLevel = levelIdx;
+      score = 0;
+      bolosCount = 0;
+      lives = 3;
+      timeLeft = 400;
+      timeAccum = 0;
+      buildLevel(currentLevel);
+      resetPlayer(true);
+      gameState = 'playing';
+      startOverlay.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      exitBtn.classList.remove('hidden');
+      AudioEngine.startMusic();
+    }
+
+    function startNextLevel() {
+      currentLevel++;
+      timeLeft = 400;
+      timeAccum = 0;
+      buildLevel(currentLevel);
+      resetPlayer(false);
+      gameState = 'playing';
+      victoryOverlay.classList.add('hidden');
+      exitBtn.classList.remove('hidden');
+      AudioEngine.startMusic();
+    }
+
+    function returnToMenu() {
+      AudioEngine.stopMusic();
+      gameState = 'title';
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      keys.jumpJustPressed = false;
+      keys.sprint = false;
+      currentLevel = selectedStartLevel;
+      buildLevel(currentLevel);
+      resetPlayer(true);
+      exitBtn.classList.add('hidden');
+      victoryOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 4. FÍSICA, COLISÕES E LÓGICA DE JOGO
+    // =========================================================================
+    function isSolidTile(r, c) {
+      if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
+      return tiles[r][c] !== null;
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function spawnPopup(x, y, text, color = '#fde047') {
+      popups.push({ x, y, text, color, life: 45 });
+    }
+
+    function spawnSparkles(x, y, color = '#fde047', count = 8) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 1.2 + Math.random() * 2.2;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.6,
+          size: 3 + Math.random() * 2,
+          color,
+          life: 24 + Math.random() * 14
+        });
+      }
+    }
+
+    function hitBlockFromBelow(r, c) {
+      const tile = tiles[r][c];
+      if (!tile) return;
+
+      if (tile.type === 'qblock' && !tile.used) {
+        tile.used = true;
+        tile.offsetY = -7;
+        bumpBlocks.push(tile);
+        if (tile.reward === 'gold') {
+          AudioEngine.sfxPowerUp();
+          powerUps.push({
+            x: c * TILE + 2,
+            y: (r - 1) * TILE + 2,
+            w: 28,
+            h: 28,
+            vx: 1.5,
+            vy: -3.2
+          });
+          spawnSparkles(c * TILE + 16, r * TILE, '#fde047', 10);
+        } else {
+          AudioEngine.sfxBolo();
+          bolosCount++;
+          score += 100;
+          spawnPopup(c * TILE + 6, r * TILE - 12, '+100', '#fef08a');
+          spawnSparkles(c * TILE + 16, r * TILE - 8, '#fde047', 8);
+        }
+      } else if (tile.type === 'brick') {
+        AudioEngine.sfxBump();
+        if (player.isBig && r > 0) {
+          tiles[r][c] = null;
+          score += 50;
+          spawnSparkles(c * TILE + 16, r * TILE + 16, '#ea580c', 10);
+        } else {
+          tile.offsetY = -6;
+          bumpBlocks.push(tile);
+        }
+      } else {
+        AudioEngine.sfxBump();
+      }
+    }
+
+    function hurtPlayer() {
+      if (player.invulnTimer > 0 || player.dead) return;
+      if (player.isBig) {
+        player.isBig = false;
+        player.y += 8;
+        player.h = 30;
+        player.invulnTimer = 95;
+        AudioEngine.sfxHurt();
+        spawnPopup(player.x, player.y - 10, 'AI!', '#f87171');
+      } else {
+        killPlayer();
+      }
+    }
+
+    function killPlayer() {
+      if (player.dead) return;
+      player.dead = true;
+      player.deadTimer = 70;
+      player.vy = -8.5;
+      player.vx = 0;
+      AudioEngine.stopMusic();
+      AudioEngine.sfxHurt();
+    }
+
+    function update() {
+      animTick++;
+
+      // Atualizar popups e partículas
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 0.7;
+        popups[i].life--;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      if (gameState === 'victory_seq') {
+        updateVictorySequence();
+        return;
+      }
+
+      if (gameState !== 'playing') return;
+
+      // Temporizador do nível
+      timeAccum++;
+      if (timeAccum >= 60) {
+        timeAccum = 0;
+        timeLeft--;
+        if (timeLeft <= 0) killPlayer();
+      }
+
+      // Blocos batidos
+      for (let i = bumpBlocks.length - 1; i >= 0; i--) {
+        const b = bumpBlocks[i];
+        b.offsetY += 1.2;
+        if (b.offsetY >= 0) {
+          b.offsetY = 0;
+          bumpBlocks.splice(i, 1);
+        }
+      }
+
+      // Plataformas móveis
+      for (const plat of platforms) {
+        plat.prevX = plat.x;
+        plat.prevY = plat.y;
+        plat.phase += plat.speed;
+        plat.x = plat.startX + Math.sin(plat.phase) * plat.dx;
+        plat.y = plat.startY + Math.sin(plat.phase) * plat.dy;
+      }
+
+      // Se o jogador morreu
+      if (player.dead) {
+        player.y += player.vy;
+        player.vy += 0.35;
+        player.deadTimer--;
+        if (player.deadTimer <= 0) {
+          lives--;
+          if (lives <= 0) {
+            gameState = 'gameover';
+            exitBtn.classList.add('hidden');
+            gameoverStats.innerHTML = `PONTUAÇÃO: ${String(score).padStart(6, '0')}<br>BOLOS DE ARROZ: ${bolosCount}`;
+            gameoverOverlay.classList.remove('hidden');
+          } else {
+            timeLeft = 400;
+            buildLevel(currentLevel);
+            resetPlayer(true);
+            AudioEngine.startMusic();
+          }
+        }
+        return;
+      }
+
+      if (player.invulnTimer > 0) player.invulnTimer--;
+
+      // Movimento horizontal
+      const maxSpeed = keys.sprint ? 4.4 : 3.1;
+      const accel = player.onGround ? 0.38 : 0.24;
+      if (keys.left) {
+        player.vx = Math.max(-maxSpeed, player.vx - accel);
+        player.facing = -1;
+      } else if (keys.right) {
+        player.vx = Math.min(maxSpeed, player.vx + accel);
+        player.facing = 1;
+      } else {
+        player.vx *= player.onGround ? 0.78 : 0.92;
+        if (Math.abs(player.vx) < 0.08) player.vx = 0;
+      }
+
+      // Coyote time & Jump buffer
+      if (player.onGround) player.coyoteTimer = 8;
+      else if (player.coyoteTimer > 0) player.coyoteTimer--;
+
+      if (keys.jumpJustPressed) {
+        player.jumpBuffer = 8;
+        keys.jumpJustPressed = false;
+      } else if (player.jumpBuffer > 0) {
+        player.jumpBuffer--;
+      }
+
+      if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+        player.vy = -9.6;
+        player.onGround = false;
+        player.coyoteTimer = 0;
+        player.jumpBuffer = 0;
+        AudioEngine.sfxJump();
+      }
+
+      // Altura de salto variável
+      if (!keys.jump && player.vy < -3.8) {
+        player.vy *= 0.85;
+      }
+
+      // Gravidade
+      player.vy = Math.min(11.5, player.vy + 0.42);
+
+      // Colisão horizontal com blocos
+      player.x += player.vx;
+      if (player.x < 0) { player.x = 0; player.vx = 0; }
+      const topRowX = Math.floor((player.y + 3) / TILE);
+      const botRowX = Math.floor((player.y + player.h - 3) / TILE);
+      if (player.vx > 0) {
+        const rightCol = Math.floor((player.x + player.w) / TILE);
+        for (let r = topRowX; r <= botRowX; r++) {
+          if (isSolidTile(r, rightCol)) {
+            player.x = rightCol * TILE - player.w - 0.01;
+            player.vx = 0;
+            break;
+          }
+        }
+      } else if (player.vx < 0) {
+        const leftCol = Math.floor(player.x / TILE);
+        for (let r = topRowX; r <= botRowX; r++) {
+          if (isSolidTile(r, leftCol)) {
+            player.x = (leftCol + 1) * TILE + 0.01;
+            player.vx = 0;
+            break;
+          }
+        }
+      }
+
+      // Colisão vertical com blocos
+      player.y += player.vy;
+      player.onGround = false;
+      const leftCol = Math.floor((player.x + 3) / TILE);
+      const rightCol = Math.floor((player.x + player.w - 3) / TILE);
+      const topRow = Math.floor(player.y / TILE);
+      const botRow = Math.floor((player.y + player.h) / TILE);
+
+      if (player.vy > 0) {
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (isSolidTile(botRow, c)) {
+            player.y = botRow * TILE - player.h;
+            player.vy = 0;
+            player.onGround = true;
+            break;
+          }
+        }
+      } else if (player.vy < 0) {
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (isSolidTile(topRow, c)) {
+            player.y = (topRow + 1) * TILE;
+            player.vy = 0;
+            hitBlockFromBelow(topRow, c);
+            break;
+          }
+        }
+      }
+
+      // Colisão com plataformas móveis
+      for (const plat of platforms) {
+        const prevBottom = player.y + player.h - player.vy;
+        if (
+          player.vy >= 0 &&
+          player.x + player.w > plat.x + 2 &&
+          player.x < plat.x + plat.w - 2 &&
+          prevBottom <= plat.prevY + 10 &&
+          player.y + player.h >= plat.y
+        ) {
+          player.y = plat.y - player.h;
+          player.vy = 0;
+          player.onGround = true;
+          player.x += (plat.x - plat.prevX);
+        }
+      }
+
+      // Cair num buraco
+      if (player.y > VIEW_H + 50) killPlayer();
+
+      if (Math.abs(player.vx) > 0.25 && player.onGround) {
+        player.walkAnim += Math.abs(player.vx) * 0.08;
+      } else {
+        player.walkAnim = 0;
+      }
+
+      // Câmara suave
+      const targetCam = Math.max(0, Math.min(LEVEL_W - VIEW_W, player.x - VIEW_W * 0.35));
+      cameraX += (targetCam - cameraX) * 0.14;
+
+      // Apanhar Bolos de Arroz
+      for (const b of bolos) {
+        if (!b.collected && rectsOverlap(player, b)) {
+          b.collected = true;
+          bolosCount++;
+          score += 100;
+          AudioEngine.sfxBolo();
+          spawnPopup(b.x, b.y - 6, '+100', '#fef08a');
+          spawnSparkles(b.x + 14, b.y + 14, '#fde047', 8);
+        }
+      }
+
+      // Atualizar Power-ups (Bolo de Arroz Dourado)
+      for (let i = powerUps.length - 1; i >= 0; i--) {
+        const pu = powerUps[i];
+        pu.vy = Math.min(8, pu.vy + 0.3);
+        pu.x += pu.vx;
+        const pCol = Math.floor((pu.vx > 0 ? pu.x + pu.w : pu.x) / TILE);
+        const pMidRow = Math.floor((pu.y + pu.h / 2) / TILE);
+        if (isSolidTile(pMidRow, pCol)) pu.vx *= -1;
+
+        pu.y += pu.vy;
+        const pBot = Math.floor((pu.y + pu.h) / TILE);
+        const pMidCol = Math.floor((pu.x + pu.w / 2) / TILE);
+        if (pu.vy > 0 && isSolidTile(pBot, pMidCol)) {
+          pu.y = pBot * TILE - pu.h;
+          pu.vy = 0;
+        }
+
+        if (rectsOverlap(player, pu)) {
+          powerUps.splice(i, 1);
+          score += 500;
+          bolosCount += 3;
+          if (!player.isBig) {
+            player.isBig = true;
+            player.y -= 8;
+            player.h = 38;
+          }
+          AudioEngine.sfxPowerUp();
+          spawnPopup(player.x - 10, player.y - 12, 'SUPER BASTOS!', '#fde047');
+          spawnSparkles(player.x + 12, player.y + 16, '#fef08a', 14);
+        }
+      }
+
+      // Atualizar Inimigos
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (!e.alive) {
+          e.squishTimer--;
+          if (e.squishTimer <= 0) enemies.splice(i, 1);
+          continue;
+        }
+        if (Math.abs(e.x - player.x) > VIEW_W * 1.1) continue;
+
+        e.vy = Math.min(8, e.vy + 0.35);
+        e.x += e.vx;
+        const ecol = Math.floor((e.vx > 0 ? e.x + e.w : e.x) / TILE);
+        const erow = Math.floor((e.y + e.h / 2) / TILE);
+        if (isSolidTile(erow, ecol)) e.vx *= -1;
+
+        e.y += e.vy;
+        const ebot = Math.floor((e.y + e.h) / TILE);
+        const emid = Math.floor((e.x + e.w / 2) / TILE);
+        if (e.vy > 0 && isSolidTile(ebot, emid)) {
+          e.y = ebot * TILE - e.h;
+          e.vy = 0;
+          const aheadCol = Math.floor((e.vx > 0 ? e.x + e.w + 4 : e.x - 4) / TILE);
+          if (!isSolidTile(ebot, aheadCol)) e.vx *= -1;
+          if (e.jumper) {
+            e.jumpCd--;
+            if (e.jumpCd <= 0) {
+              e.vy = -6.8;
+              e.jumpCd = 70 + Math.floor(Math.random() * 50);
+            }
+          }
+        }
+
+        if (rectsOverlap(player, e)) {
+          const isStomping = player.vy > 0 && (player.y + player.h - player.vy) <= (e.y + 14);
+          if (isStomping) {
+            e.alive = false;
+            e.squishTimer = 26;
+            player.vy = -6.8;
+            score += 200;
+            AudioEngine.sfxStomp();
+            spawnPopup(e.x, e.y - 8, '+200', '#ffffff');
+            spawnSparkles(e.x + 14, e.y + 14, '#fcd34d', 6);
+          } else {
+            hurtPlayer();
+          }
+        }
+      }
+
+      // Chegar ao mastro da bandeira
+      if (player.x + player.w >= flagpole.x + 8) {
+        gameState = 'victory_seq';
+        player.vx = 0;
+        player.vy = 0;
+        score += timeLeft * 10 + 1000;
+        AudioEngine.sfxVictory();
+        spawnPopup(flagpole.x - 10, player.y - 14, '+1000!', '#fde047');
+      }
+    }
+
+    function updateVictorySequence() {
+      const groundY = 10 * TILE - player.h;
+      if (flagpole.flagY < 8 * TILE + 12) {
+        flagpole.flagY += 3.2;
+      }
+      if (player.y < groundY) {
+        player.y = Math.min(groundY, player.y + 3.2);
+      } else {
+        player.facing = 1;
+        player.x += 2.2;
+        player.walkAnim += 0.2;
+        if (player.x >= castleX + 42) {
+          gameState = 'victory';
+          exitBtn.classList.add('hidden');
+          const isFinalLevel = currentLevel >= LEVELS.length - 1;
+          if (isFinalLevel) {
+            victoryTitle.textContent = '🏆 CAMPEÃO DOS BOLOS DE ARROZ! 🏆';
+            victorySubtitle.textContent = 'O Bastos conquistou os 3 Mundos!';
+            nextLevelBtn.style.display = 'none';
+          } else {
+            const nextLvl = LEVELS[currentLevel + 1];
+            victoryTitle.textContent = `🎉 MUNDO ${LEVELS[currentLevel].id} CONCLUÍDO! 🎉`;
+            victorySubtitle.textContent = `Próximo destino: ${nextLvl.id} - ${nextLvl.name}`;
+            nextLevelBtn.textContent = `▶ PRÓXIMO NÍVEL (${nextLvl.id})`;
+            nextLevelBtn.style.display = 'inline-block';
+          }
+          victoryStats.innerHTML = `PONTUAÇÃO: ${String(score).padStart(6, '0')}<br>BOLOS DE ARROZ: ${bolosCount}<br>TEMPO RESTANTE: ${timeLeft}s`;
+          victoryOverlay.classList.remove('hidden');
+        }
+      }
+      cameraX += (Math.min(LEVEL_W - VIEW_W, player.x - VIEW_W * 0.35) - cameraX) * 0.08;
+    }
+
+    // =========================================================================
+    // 5. RENDERIZAÇÃO RETRO 8-BIT (3 TEMAS: DIA, CAVERNA, PÔR-DO-SOL)
+    // =========================================================================
+    function drawHill(x, baseY, w, h) {
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + w / 2, baseY - h * 1.8, x + w, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawCloud(x, y, s) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, 16 * s, 0, Math.PI * 2);
+      ctx.arc(x + 18 * s, y - 6 * s, 18 * s, 0, Math.PI * 2);
+      ctx.arc(x + 38 * s, y, 15 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBush(x, baseY) {
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(x + 14, baseY - 8, 12, 0, Math.PI * 2);
+      ctx.arc(x + 30, baseY - 12, 15, 0, Math.PI * 2);
+      ctx.arc(x + 46, baseY - 8, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBackground(camX) {
+      const theme = LEVELS[currentLevel].theme;
+
+      if (theme === 'day') {
+        ctx.fillStyle = '#5c94fc';
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        const hillOffset = -(camX * 0.35) % 320;
+        for (let x = hillOffset - 320; x < VIEW_W + 320; x += 320) {
+          drawHill(x + 30, 320, 140, 68);
+          drawHill(x + 210, 320, 90, 42);
+        }
+
+        const cloudOffset = -(camX * 0.22) % 280;
+        for (let x = cloudOffset - 280; x < VIEW_W + 280; x += 280) {
+          drawCloud(x + 40, 62, 1);
+          drawCloud(x + 175, 92, 0.8);
+        }
+
+        for (let c = 4; c < LEVEL_COLS - 12; c += 14) {
+          const bx = c * TILE - camX;
+          if (bx > -90 && bx < VIEW_W + 90 && tiles[10][c]) {
+            drawBush(bx, 10 * TILE);
+          }
+        }
+      } else if (theme === 'cave') {
+        const caveGrad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+        caveGrad.addColorStop(0, '#090d1a');
+        caveGrad.addColorStop(0.65, '#131b31');
+        caveGrad.addColorStop(1, '#26181c');
+        ctx.fillStyle = caveGrad;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        const pillarOffset = -(camX * 0.25) % 180;
+        for (let x = pillarOffset - 180; x < VIEW_W + 180; x += 180) {
+          ctx.fillStyle = 'rgba(30, 41, 68, 0.55)';
+          ctx.fillRect(x + 20, 32, 46, VIEW_H);
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.16)';
+          ctx.fillRect(x + 95, 190, 38, 90);
+        }
+      } else {
+        const sunGrad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+        sunGrad.addColorStop(0, '#311b52');
+        sunGrad.addColorStop(0.42, '#9d3462');
+        sunGrad.addColorStop(0.75, '#ea580c');
+        sunGrad.addColorStop(1, '#fbbf24');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.beginPath();
+        ctx.arc(VIEW_W * 0.72, 165, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        const roofOffset = -(camX * 0.2) % 240;
+        ctx.fillStyle = 'rgba(30, 14, 48, 0.65)';
+        for (let x = roofOffset - 240; x < VIEW_W + 240; x += 240) {
+          ctx.fillRect(x, 235, 95, 130);
+          ctx.fillRect(x + 110, 210, 80, 155);
+          ctx.fillRect(x + 195, 250, 50, 115);
+        }
+      }
+    }
+
+    function drawTile(tile, x, y) {
+      const oy = tile.offsetY || 0;
+      const dy = y + oy;
+      const theme = LEVELS[currentLevel].theme;
+
+      if (tile.type === 'ground') {
+        ctx.fillStyle = theme === 'cave' ? '#334155' : (theme === 'sunset' ? '#7c2d12' : '#c84c0c');
+        ctx.fillRect(x, dy, TILE, TILE);
+        ctx.fillStyle = theme === 'cave' ? '#64748b' : (theme === 'sunset' ? '#ea580c' : '#fc9838');
+        ctx.fillRect(x + 2, dy + 2, TILE - 4, 4);
+        ctx.fillStyle = '#000';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+        ctx.fillRect(x + 14, dy + 16, 2, 16);
+        ctx.fillRect(x, dy + 16, TILE, 2);
+      } else if (tile.type === 'brick') {
+        ctx.fillStyle = theme === 'cave' ? '#1e3a5f' : (theme === 'sunset' ? '#9a3412' : '#b84010');
+        ctx.fillRect(x, dy, TILE, TILE);
+        ctx.fillStyle = theme === 'cave' ? '#3b82f6' : (theme === 'sunset' ? '#fb923c' : '#e87840');
+        ctx.fillRect(x + 2, dy + 2, TILE - 4, 3);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(x, dy + 15, TILE, 2);
+        ctx.fillRect(x + 15, dy, 2, 15);
+        ctx.fillRect(x + 7, dy + 15, 2, 17);
+        ctx.fillRect(x + 23, dy + 15, 2, 17);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+      } else if (tile.type === 'qblock') {
+        if (tile.used) {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x, dy, TILE, TILE);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+        } else {
+          const pulse = Math.sin(animTick * 0.12) > 0 ? '#f59e0b' : '#fbbf24';
+          ctx.fillStyle = pulse;
+          ctx.fillRect(x, dy, TILE, TILE);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(x + 2, dy + 2, TILE - 4, 3);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+          ctx.fillStyle = '#78350f';
+          ctx.font = 'bold 16px "Press Start 2P", monospace';
+          ctx.fillText('?', x + 9, dy + 24);
+        }
+      } else if (tile.type === 'hard') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(x, dy, TILE, TILE);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x + 2, dy + 2, TILE - 4, 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x + 2, dy + TILE - 5, TILE - 4, 3);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+      } else if (tile.type.startsWith('pipe')) {
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(x, dy, TILE, TILE);
+        ctx.fillStyle = '#4ade80';
+        if (tile.type === 'pipeTL' || tile.type === 'pipeBL') ctx.fillRect(x + 5, dy, 6, TILE);
+        ctx.fillStyle = '#14532d';
+        if (tile.type === 'pipeTR' || tile.type === 'pipeBR') ctx.fillRect(x + TILE - 7, dy, 6, TILE);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, dy + 1, TILE - 2, TILE - 2);
+      }
+    }
+
+    function drawFlagAndCastle(camX) {
+      const fx = Math.round(flagpole.x - camX);
+      if (fx > -60 && fx < VIEW_W + 60) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(fx + 13, flagpole.y, 6, flagpole.h);
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(fx + 16, flagpole.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Bandeira
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(fx + 13, flagpole.flagY);
+        ctx.lineTo(fx - 20, flagpole.flagY + 12);
+        ctx.lineTo(fx + 13, flagpole.flagY + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const cx = Math.round(castleX - camX);
+      if (cx > -160 && cx < VIEW_W + 160) {
+        const baseY = 10 * TILE;
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(cx, baseY - 96, 112, 96);
+        ctx.fillRect(cx + 22, baseY - 134, 68, 38);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx, baseY - 96, 112, 96);
+        ctx.strokeRect(cx + 22, baseY - 134, 68, 38);
+
+        // Ameias
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(cx + 22 + i * 18, baseY - 146, 12, 12);
+          ctx.strokeRect(cx + 22 + i * 18, baseY - 146, 12, 12);
+        }
+        // Porta do castelo
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx + 56, baseY - 32, 18, Math.PI, 0);
+        ctx.lineTo(cx + 74, baseY);
+        ctx.lineTo(cx + 38, baseY);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawPlayer(camX) {
+      if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0) return;
+
+      let spr = SPRITES.idle;
+      if (player.dead) spr = SPRITES.hurt;
+      else if (!player.onGround) spr = SPRITES.jump;
+      else if (Math.abs(player.vx) > 0.25) spr = Math.floor(player.walkAnim) % 2 === 0 ? SPRITES.walk1 : SPRITES.walk2;
+
+      const drawW = player.isBig ? 34 : 30;
+      const drawH = player.isBig ? 40 : 32;
+      const px = Math.round(player.x - camX - (drawW - player.w) / 2);
+      const py = Math.round(player.y - (drawH - player.h));
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (player.isBig) {
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 10;
+      }
+      if (player.facing === -1) {
+        ctx.translate(px + drawW, py);
+        ctx.scale(-1, 1);
+        ctx.drawImage(spr, 0, 0, drawW, drawH);
+      } else {
+        ctx.drawImage(spr, px, py, drawW, drawH);
+      }
+      ctx.restore();
+    }
+
+    function drawTextShadow(text, x, y, color = '#ffffff', size = 10) {
+      ctx.font = `${size}px "Press Start 2P", monospace`;
+      ctx.fillStyle = '#000000';
+      ctx.fillText(text, x + 2, y + 2);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    }
+
+    function drawHUD() {
+      // Coluna 1: BASTOS + Pontuação
+      drawTextShadow('BASTOS', 16, 18);
+      drawTextShadow(String(score).padStart(6, '0'), 16, 34);
+
+      // Coluna 2: Ícone Bolo de Arroz + Contador
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(SPRITES.bolo, 148, 8, 26, 26);
+      ctx.restore();
+      drawTextShadow(`x${String(bolosCount).padStart(2, '0')}`, 178, 28, '#fef08a');
+
+      // Coluna 3: Mundo
+      drawTextShadow('MUNDO', 252, 18);
+      drawTextShadow(LEVELS[currentLevel].id, 262, 34);
+
+      // Coluna 4: Tempo
+      drawTextShadow('TEMPO', 348, 18);
+      drawTextShadow(String(timeLeft).padStart(3, '0'), 358, 34, timeLeft < 60 ? '#f87171' : '#ffffff');
+
+      // Coluna 5: Vidas
+      drawTextShadow(`♥x${lives}`, 435, 28, '#fca5a5');
+    }
+
+    function render() {
+      const camX = gameState === 'title' ? (animTick * 0.5) % 600 : cameraX;
+
+      drawBackground(camX);
+
+      // Blocos visíveis
+      const startCol = Math.max(0, Math.floor(camX / TILE) - 1);
+      const endCol = Math.min(LEVEL_COLS - 1, Math.ceil((camX + VIEW_W) / TILE) + 1);
+      for (let r = 0; r < LEVEL_ROWS; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          if (tiles[r][c]) drawTile(tiles[r][c], Math.round(c * TILE - camX), r * TILE);
+        }
+      }
+
+      // Plataformas móveis
+      for (const plat of platforms) {
+        const px = Math.round(plat.x - camX);
+        const py = Math.round(plat.y);
+        if (px + plat.w < -10 || px > VIEW_W + 10) continue;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(px, py, plat.w, plat.h);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(px + 2, py + 2, plat.w - 4, 3);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 1, py + 1, plat.w - 2, plat.h - 2);
+      }
+
+      drawFlagAndCastle(camX);
+
+      // Bolos de Arroz colecionáveis
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      for (const b of bolos) {
+        if (b.collected) continue;
+        const bx = Math.round(b.x - camX);
+        if (bx < -36 || bx > VIEW_W + 36) continue;
+        const bob = Math.sin(animTick * 0.08 + b.phase) * 3.5;
+        ctx.drawImage(SPRITES.bolo, bx - 2, Math.round(b.y + bob - 2), 32, 32);
+      }
+
+      // Bolos de Arroz Dourados (Power-up)
+      for (const pu of powerUps) {
+        const px = Math.round(pu.x - camX);
+        ctx.drawImage(SPRITES.boloGold, px - 3, Math.round(pu.y - 3), 34, 34);
+      }
+      ctx.restore();
+
+      // Inimigos
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      for (const e of enemies) {
+        const ex = Math.round(e.x - camX);
+        if (ex < -40 || ex > VIEW_W + 40) continue;
+        const spr = !e.alive ? SPRITES.enemySquish : (Math.floor(animTick / 12) % 2 === 0 ? SPRITES.enemy1 : SPRITES.enemy2);
+        ctx.drawImage(spr, ex - 2, Math.round(e.y - 2), 32, 32);
+      }
+      ctx.restore();
+
+      if (gameState !== 'title') drawPlayer(camX);
+
+      // Partículas e Popups
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x - camX), Math.round(p.y), p.size, p.size);
+      }
+      for (const pop of popups) {
+        drawTextShadow(pop.text, Math.round(pop.x - camX), Math.round(pop.y), pop.color, 9);
+      }
+
+      if (gameState !== 'title') drawHUD();
+    }
+
+    function gameLoop() {
+      update();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 6. CONTROLOS (TECLADO + TOQUE + BOTÕES DE UI)
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && gameState !== 'title') {
+        e.preventDefault();
+        returnToMenu();
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.sprint = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (!keys.jump) keys.jumpJustPressed = true;
+        keys.jump = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.sprint = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+    });
+
+    function bindTouchButton(el, onDown, onUp) {
+      const start = (e) => { e.preventDefault(); el.classList.add('pressed'); onDown(); };
+      const end = (e) => { e.preventDefault(); el.classList.remove('pressed'); onUp(); };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+    }
+
+    bindTouchButton(document.getElementById('touchLeft'), () => { keys.left = true; }, () => { keys.left = false; });
+    bindTouchButton(document.getElementById('touchRight'), () => { keys.right = true; }, () => { keys.right = false; });
+    bindTouchButton(document.getElementById('touchJump'), () => {
+      if (!keys.jump) keys.jumpJustPressed = true;
+      keys.jump = true;
+    }, () => { keys.jump = false; });
+
+    levelButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        levelButtons.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedStartLevel = parseInt(btn.dataset.level, 10);
+        currentLevel = selectedStartLevel;
+        buildLevel(currentLevel);
+      });
+    });
+
+    playBtn.addEventListener('click', () => startNewGame(selectedStartLevel));
+    nextLevelBtn.addEventListener('click', startNextLevel);
+    victoryReplayBtn.addEventListener('click', () => startNewGame(currentLevel));
+    gameoverReplayBtn.addEventListener('click', () => startNewGame(currentLevel));
+    victoryMenuBtn.addEventListener('click', returnToMenu);
+    gameoverMenuBtn.addEventListener('click', returnToMenu);
+    exitBtn.addEventListener('click', returnToMenu);
+    muteBtn.addEventListener('click', () => AudioEngine.toggleMute());
+    musicBtn.addEventListener('click', () => AudioEngine.toggleMusic());
+
+    window.onload = function () {
+      drawMenuPreviews();
+      buildLevel(0);
+      resetPlayer(true);
+      gameLoop();
+    };
+  </script>
+</body>
+</html>

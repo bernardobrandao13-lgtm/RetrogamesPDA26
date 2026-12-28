@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Carvalho Oculista - Provador Retro</title>
+    <!-- Fonte Retro Arcade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           VARIÁVEIS E ESTILO GLOBAL RETRO ARCADE (8-BIT / 16-BIT)
+           ========================================================= */
+        :root {
+            --bg-deep: #0b081a;
+            --bg-panel: #161030;
+            --bg-panel-light: #221a47;
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff2a85;
+            --gold: #ffcc00;
+            --green-retro: #39ff14;
+            --text-main: #f4f4ff;
+            --text-muted: #9b93c9;
+            --border-dark: #05030d;
+            --font-retro: 'Press Start 2P', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 50% 0%, #241752 0%, transparent 65%),
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            color: var(--text-main);
+            font-family: var(--font-retro);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================================
+           EFEITO CRT SCANLINES (OPCIONAL / TOGGLE)
+           ========================================================= */
+        .crt-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.22) 50%
+            );
+            background-size: 100% 4px;
+            opacity: 0.55;
+            transition: opacity 0.2s;
+        }
+        body.no-crt .crt-overlay {
+            opacity: 0;
+        }
+
+        /* =========================================================
+           BARRA SUPERIOR ARCADE
+           ========================================================= */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            background: #0f0a24;
+            border-bottom: 4px solid var(--neon-cyan);
+            box-shadow: 0 4px 16px rgba(0, 240, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            color: var(--gold);
+            text-shadow: 2px 2px 0 #000;
+            cursor: pointer;
+        }
+
+        .brand-mini span.badge {
+            background: var(--neon-pink);
+            color: #fff;
+            padding: 3px 6px;
+            font-size: 8px;
+            border: 2px solid #fff;
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* =========================================================
+           BOTÕES PIXEL ART / ARCADE
+           ========================================================= */
+        .btn-retro {
+            font-family: var(--font-retro);
+            font-size: 10px;
+            line-height: 1.4;
+            padding: 10px 14px;
+            border: 3px solid #fff;
+            background: var(--bg-panel-light);
+            color: #fff;
+            cursor: pointer;
+            position: relative;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 #000, inset -3px -3px 0 rgba(0,0,0,0.35), inset 3px 3px 0 rgba(255,255,255,0.18);
+            transition: transform 0.08s, box-shadow 0.08s, filter 0.1s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+        }
+
+        .btn-retro:hover {
+            filter: brightness(1.15);
+        }
+
+        .btn-retro:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #000, inset -2px -2px 0 rgba(0,0,0,0.4);
+        }
+
+        .btn-small {
+            font-size: 8px;
+            padding: 6px 10px;
+            border-width: 2px;
+        }
+
+        .btn-cyan {
+            background: #008ca3;
+            border-color: var(--neon-cyan);
+            color: #fff;
+            text-shadow: 2px 2px 0 #003a45;
+        }
+
+        .btn-pink {
+            background: #c4125e;
+            border-color: #ff7ab5;
+            color: #fff;
+            text-shadow: 2px 2px 0 #4d0022;
+        }
+
+        .btn-gold {
+            background: #d49b00;
+            border-color: #ffe680;
+            color: #140c00;
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
+        }
+
+        .btn-green {
+            background: #178a00;
+            border-color: var(--green-retro);
+            color: #fff;
+            text-shadow: 2px 2px 0 #083300;
+        }
+
+        /* =========================================================
+           PAINÉIS PIXEL
+           ========================================================= */
+        .pixel-box {
+            background: var(--bg-panel);
+            border: 4px solid var(--neon-cyan);
+            box-shadow: 0 0 0 4px var(--border-dark), 0 8px 24px rgba(0, 0, 0, 0.65);
+            padding: 16px;
+        }
+
+        .pixel-box-pink {
+            border-color: var(--neon-pink);
+        }
+
+        .pixel-box-gold {
+            border-color: var(--gold);
+        }
+
+        /* =========================================================
+           GESTÃO DE ECRÃS
+           ========================================================= */
+        .screen {
+            display: none;
+            flex: 1;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 18px 14px 32px;
+            animation: screenFade 0.25s ease-out;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes screenFade {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================================
+           ECRÃ 1: CAPA / TITLE SCREEN
+           ========================================================= */
+        .title-screen {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 18px;
+        }
+
+        .arcade-title {
+            font-size: clamp(20px, 4.5vw, 40px);
+            color: var(--gold);
+            text-shadow:
+                4px 4px 0 var(--neon-pink),
+                -2px -2px 0 var(--neon-cyan),
+                0 0 22px rgba(255, 204, 0, 0.55);
+            margin: 6px 0 4px;
+            letter-spacing: 2px;
+            line-height: 1.3;
+        }
+
+        .arcade-subtitle {
+            font-size: clamp(9px, 2vw, 13px);
+            color: var(--neon-cyan);
+            letter-spacing: 3px;
+            margin: 0;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .cover-bezel {
+            width: 100%;
+            max-width: 540px;
+            background: #0d081f;
+            border: 6px solid var(--gold);
+            box-shadow:
+                0 0 0 4px #000,
+                0 0 28px rgba(0, 240, 255, 0.35),
+                inset 0 0 20px rgba(0,0,0,0.8);
+            padding: 10px;
+            position: relative;
+        }
+
+        .cover-bezel-inner {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070512;
+            overflow: hidden;
+            border: 3px solid var(--neon-pink);
+        }
+
+        #coverCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .cover-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .start-btn-wrap {
+            margin-top: 8px;
+        }
+
+        .btn-start-big {
+            font-size: clamp(12px, 2.5vw, 16px);
+            padding: 16px 28px;
+            animation: blinkGlow 1.3s infinite;
+        }
+
+        @keyframes blinkGlow {
+            0%, 100% { box-shadow: 0 5px 0 #000, 0 0 18px rgba(255, 42, 133, 0.7); }
+            50% { box-shadow: 0 5px 0 #000, 0 0 32px rgba(0, 240, 255, 0.9); }
+        }
+
+        .insert-coin {
+            font-size: 9px;
+            color: var(--text-muted);
+            animation: blinkText 1s step-end infinite;
+        }
+
+        @keyframes blinkText {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        /* =========================================================
+           ECRÃ 2: PLAYER SELECT / UPLOAD DA FOTO
+           ========================================================= */
+        .select-screen {
+            align-items: center;
+            gap: 20px;
+        }
+
+        .section-heading {
+            font-size: clamp(14px, 3vw, 22px);
+            color: var(--neon-cyan);
+            text-shadow: 3px 3px 0 #000;
+            text-align: center;
+            margin: 4px 0;
+        }
+
+        .select-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            width: 100%;
+            max-width: 920px;
+        }
+
+        .select-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+            padding: 20px 16px;
+            background: var(--bg-panel);
+            border: 4px solid var(--neon-cyan);
+            box-shadow: 0 6px 0 #000;
+            transition: transform 0.15s;
+        }
+
+        .select-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .select-card.card-pink { border-color: var(--neon-pink); }
+        .select-card.card-gold { border-color: var(--gold); }
+
+        .select-icon {
+            font-size: 36px;
+            line-height: 1;
+        }
+
+        .select-card h3 {
+            font-size: 12px;
+            color: var(--gold);
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .select-card p {
+            font-size: 9px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .demo-avatars-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .demo-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            background: #0d081f;
+            border: 3px solid var(--gold);
+            padding: 8px;
+            cursor: pointer;
+            color: #fff;
+            font-family: var(--font-retro);
+            font-size: 8px;
+        }
+
+        .demo-btn:hover {
+            background: #221a47;
+            border-color: var(--neon-cyan);
+        }
+
+        .demo-btn canvas {
+            width: 72px;
+            height: 72px;
+            image-rendering: pixelated;
+            border: 2px solid #fff;
+        }
+
+        /* Webcam Modal / Box */
+        .webcam-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 480px;
+        }
+        .webcam-box.active {
+            display: flex;
+        }
+        #webcamVideo {
+            width: 100%;
+            max-width: 400px;
+            border: 4px solid var(--neon-pink);
+            background: #000;
+            transform: scaleX(-1);
+        }
+
+        /* =========================================================
+           ECRÃ 3: PROVADOR RETRO (MAIN GAMEPLAY)
+           ========================================================= */
+        .fitting-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        @media (max-width: 880px) {
+            .fitting-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Monitor Arcade do Provador */
+        .monitor-stage {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .monitor-frame {
+            background: #0b071a;
+            border: 6px solid var(--neon-cyan);
+            box-shadow: 0 0 0 4px #000, 0 0 24px rgba(0, 240, 255, 0.25);
+            padding: 10px;
+            position: relative;
+        }
+
+        .monitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 8px;
+            color: var(--gold);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #05030d;
+            border: 3px solid #2e245c;
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .canvas-container:active {
+            cursor: grabbing;
+        }
+
+        #mainCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .drag-hint {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(11, 8, 26, 0.85);
+            border: 2px solid var(--neon-cyan);
+            padding: 4px 8px;
+            font-size: 7px;
+            color: var(--neon-cyan);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Filtros Retro */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .filter-pill {
+            font-family: var(--font-retro);
+            font-size: 8px;
+            padding: 7px 10px;
+            background: #140e2b;
+            color: var(--text-muted);
+            border: 2px solid #3c3170;
+            cursor: pointer;
+        }
+
+        .filter-pill.active {
+            background: var(--neon-cyan);
+            color: #090517;
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        /* Ações Principais do Provador */
+        .stage-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        /* Painel de Controlo à Direita */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .panel-title {
+            font-size: 10px;
+            color: var(--gold);
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px dashed #3a2f6e;
+            padding-bottom: 6px;
+        }
+
+        /* Catálogo de Óculos (8 modelos) */
+        .glasses-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .glass-card {
+            background: #0f0a24;
+            border: 3px solid #362c66;
+            padding: 8px 6px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #fff;
+            font-family: var(--font-retro);
+            font-size: 7.5px;
+            text-align: center;
+            transition: border-color 0.1s, background 0.1s;
+        }
+
+        .glass-card:hover {
+            border-color: var(--neon-cyan);
+            background: #1a123d;
+        }
+
+        .glass-card.active {
+            border-color: var(--gold);
+            background: #241952;
+            box-shadow: 0 0 12px rgba(255, 204, 0, 0.35);
+        }
+
+        .glass-preview-canvas {
+            width: 84px;
+            height: 36px;
+            image-rendering: pixelated;
+        }
+
+        /* Swatches de Cor e Lentes */
+        .swatches-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .swatch {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #443a75;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .swatch.active {
+            border-color: #fff;
+            transform: scale(1.12);
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        .lens-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        /* Sliders e D-Pad de Ajuste */
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 8px;
+        }
+
+        .slider-row label {
+            min-width: 74px;
+            color: var(--neon-cyan);
+        }
+
+        .slider-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--neon-pink);
+            cursor: pointer;
+        }
+
+        .dpad-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 34px);
+            grid-template-rows: repeat(3, 34px);
+            gap: 3px;
+        }
+
+        .dpad-btn {
+            background: #1d1542;
+            border: 2px solid var(--neon-cyan);
+            color: #fff;
+            font-family: var(--font-retro);
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dpad-btn:active {
+            background: var(--neon-cyan);
+            color: #000;
+        }
+
+        .dpad-empty {
+            visibility: hidden;
+        }
+
+        /* =========================================================
+           BANDEJA DE FAVORITOS
+           ========================================================= */
+        .favorites-section {
+            margin-top: 18px;
+        }
+
+        .favorites-tray {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 8px 4px 12px;
+            min-height: 112px;
+            align-items: center;
+        }
+
+        .fav-empty {
+            font-size: 9px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            padding: 12px;
+        }
+
+        .fav-item {
+            flex: 0 0 auto;
+            width: 128px;
+            background: #0d081f;
+            border: 3px solid var(--neon-pink);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .fav-item:hover {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .fav-item img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            image-rendering: pixelated;
+            border: 2px solid #fff;
+        }
+
+        .fav-item span {
+            font-size: 7px;
+            color: var(--gold);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .fav-del {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 22px;
+            height: 22px;
+            background: #d90429;
+            color: #fff;
+            border: 2px solid #fff;
+            font-family: var(--font-retro);
+            font-size: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* =========================================================
+           MODAL DE AVALIAÇÃO RPG ("AVALIAR LOOK!")
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 3, 15, 0.86);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            padding: 16px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .rpg-modal {
+            width: 100%;
+            max-width: 480px;
+            background: #140e2e;
+            border: 5px solid var(--gold);
+            box-shadow: 0 0 0 4px #000, 0 0 36px rgba(255, 204, 0, 0.45);
+            padding: 20px;
+            text-align: center;
+        }
+
+        .rpg-rank {
+            font-size: 46px;
+            color: var(--gold);
+            text-shadow: 4px 4px 0 var(--neon-pink), 0 0 18px rgba(255,204,0,0.7);
+            margin: 8px 0;
+        }
+
+        .stat-bar-row {
+            text-align: left;
+            margin: 10px 0;
+            font-size: 8px;
+        }
+
+        .stat-bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            color: var(--neon-cyan);
+        }
+
+        .stat-bar-track {
+            width: 100%;
+            height: 14px;
+            background: #080514;
+            border: 2px solid #fff;
+            padding: 2px;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-pink), var(--gold));
+            width: 0%;
+            transition: width 0.8s ease-out;
+        }
+
+        .rpg-comment {
+            background: #0b071c;
+            border: 3px solid var(--neon-cyan);
+            padding: 12px;
+            font-size: 9px;
+            line-height: 1.7;
+            color: #fff;
+            margin: 14px 0;
+            text-align: left;
+        }
+
+        /* =========================================================
+           TOAST / MENSAGENS RETRO (SEM ALERT)
+           ========================================================= */
+        .toast-retro {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #120c29;
+            border: 3px solid var(--gold);
+            color: var(--gold);
+            padding: 12px 18px;
+            font-size: 9px;
+            z-index: 1000;
+            box-shadow: 0 6px 0 #000;
+            transition: transform 0.25s ease-out;
+            text-align: center;
+            max-width: 90vw;
+            line-height: 1.5;
+        }
+
+        .toast-retro.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Overlay CRT Scanlines -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Barra Superior -->
+    <header class="top-bar">
+        <div class="brand-mini" id="brandHomeBtn" title="Voltar à Capa">
+            <span>👓 CARVALHO OCULISTA</span>
+            <span class="badge">RETRO</span>
+        </div>
+        <div class="top-controls">
+            <button class="btn-retro btn-small" id="crtToggleBtn" title="Ligar/Desligar Scanlines CRT">📺 CRT: ON</button>
+            <button class="btn-retro btn-small btn-cyan" id="muteToggleBtn" title="Ligar/Desligar Som 8-Bit">🔊 SOM: ON</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         ECRÃ 1: CAPA / TITLE SCREEN
+         ========================================================= -->
+    <main id="screen-title" class="screen title-screen active">
+        <div>
+            <h1 class="arcade-title">CARVALHO OCULISTA</h1>
+            <p class="arcade-subtitle">★ PROVADOR RETRO ★</p>
+        </div>
+
+        <div class="cover-bezel">
+            <div class="cover-bezel-inner">
+                <canvas id="coverCanvas" width="320" height="200"></canvas>
+            </div>
+            <div class="cover-controls">
+                <button class="btn-retro btn-small btn-cyan" id="uploadCoverBtn">🖼️ CARREGAR FOTO DE CAPA</button>
+                <button class="btn-retro btn-small" id="toggleCoverPixelBtn" style="display:none;">👾 ESTILO PIXEL 16-BIT</button>
+                <input type="file" id="coverFileInput" accept="image/*" class="hidden-input">
+            </div>
+        </div>
+
+        <div class="start-btn-wrap">
+            <button class="btn-retro btn-pink btn-start-big" id="startGameBtn">▶ CARREGA PARA JOGAR</button>
+        </div>
+        <div class="insert-coin">ESCOLHE OS ÓCULOS QUE TE FICAM MELHOR!</div>
+    </main>
+
+    <!-- =========================================================
+         ECRÃ 2: UPLOAD DA FOTO (PLAYER SELECT)
+         ========================================================= -->
+    <section id="screen-select" class="screen select-screen">
+        <h2 class="section-heading">ESCOLHE A TUA FOTO</h2>
+
+        <div class="select-grid">
+            <!-- Opção 1: Upload do dispositivo -->
+            <div class="select-card">
+                <div class="select-icon">📁</div>
+                <h3>CARREGAR A TUA FOTO</h3>
+                <p>Escolhe uma fotografia do teu telemóvel ou computador para experimentar os óculos.</p>
+                <button class="btn-retro btn-cyan" id="uploadPlayerPhotoBtn">CARREGAR FOTO</button>
+                <input type="file" id="playerFileInput" accept="image/*" class="hidden-input">
+            </div>
+
+            <!-- Opção 2: Câmara -->
+            <div class="select-card card-pink">
+                <div class="select-icon">📸</div>
+                <h3>USAR CÂMARA</h3>
+                <p>Tira um retrato retro na hora com a tua webcam ou câmara frontal.</p>
+                <button class="btn-retro btn-pink" id="openWebcamBtn">ABRIR CÂMARA</button>
+            </div>
+
+            <!-- Opção 3: Avatares Demo -->
+            <div class="select-card card-gold">
+                <div class="select-icon">🕹️</div>
+                <h3>USAR AVATAR DEMO</h3>
+                <p>Queres testar já? Escolhe um dos nossos modelos pixel-art retro!</p>
+                <div class="demo-avatars-row">
+                    <button class="demo-btn" id="demoChar1Btn">
+                        <canvas id="demoPreview1" width="64" height="64"></canvas>
+                        <span>TIAGO</span>
+                    </button>
+                    <button class="demo-btn" id="demoChar2Btn">
+                        <canvas id="demoPreview2" width="64" height="64"></canvas>
+                        <span>INÊS</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Caixa da Webcam (aparece quando ativada) -->
+        <div id="webcamBox" class="pixel-box pixel-box-pink webcam-box">
+            <div style="font-size: 10px; color: var(--gold);">CÂMARA RETRO ATIVA</div>
+            <video id="webcamVideo" autoplay playsinline muted></video>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn-retro btn-green" id="snapPhotoBtn">📸 TIRAR FOTO!</button>
+                <button class="btn-retro btn-small" id="cancelWebcamBtn">CANCELAR</button>
+            </div>
+        </div>
+
+        <button class="btn-retro btn-small" id="backToTitleBtn">◀ VOLTAR À CAPA</button>
+    </section>
+
+    <!-- =========================================================
+         ECRÃ 3: PROVADOR RETRO (MAIN GAMEPLAY)
+         ========================================================= -->
+    <section id="screen-fitting" class="screen">
+        <div class="fitting-layout">
+            <!-- Coluna Esquerda: Monitor & Ações -->
+            <div class="monitor-stage">
+                <div class="monitor-frame">
+                    <div class="monitor-header">
+                        <span>PROVADOR CARVALHO RETRO</span>
+                        <span id="activeGlassLabel">CLÁSSICO REDONDO</span>
+                    </div>
+                    <div class="canvas-container" id="canvasContainer">
+                        <canvas id="mainCanvas" width="640" height="480"></canvas>
+                        <div class="drag-hint">ARRASTA OS ÓCULOS COM O RATO OU DEDO</div>
+                    </div>
+                </div>
+
+                <!-- Seletor de Filtro Retro -->
+                <div class="pixel-box" style="padding: 10px;">
+                    <div style="font-size: 8px; color: var(--gold); text-align: center; margin-bottom: 8px;">FILTRO DE IMAGEM RETRO</div>
+                    <div class="filter-bar" id="filterBar">
+                        <button class="filter-pill active" data-filter="16bit">16-BIT</button>
+                        <button class="filter-pill" data-filter="8bit">8-BIT</button>
+                        <button class="filter-pill" data-filter="gameboy">GAME BOY</button>
+                        <button class="filter-pill" data-filter="original">ORIGINAL</button>
+                    </div>
+                </div>
+
+                <!-- Botões de Ação Principal -->
+                <div class="stage-actions">
+                    <button class="btn-retro btn-gold" id="evaluateBtn">⭐ AVALIAR LOOK!</button>
+                    <button class="btn-retro btn-pink" id="saveFavBtn">❤️ GUARDAR FAVORITO</button>
+                    <button class="btn-retro btn-green" id="downloadBtn">💾 DESCARREGAR FOTO</button>
+                    <button class="btn-retro btn-cyan" id="changePhotoBtn">🔄 MUDAR FOTO</button>
+                </div>
+            </div>
+
+            <!-- Coluna Direita: Catálogo e Ajustes -->
+            <div class="control-panel">
+                <!-- Catálogo de 9 Óculos -->
+                <div class="pixel-box">
+                    <h3 class="panel-title">
+                        <span>👓 CATÁLOGO DE ÓCULOS</span>
+                        <span style="color:var(--neon-cyan);">9 MODELOS</span>
+                    </h3>
+                    <div class="glasses-grid" id="glassesGrid"></div>
+                </div>
+
+                <!-- Cores e Lentes -->
+                <div class="pixel-box pixel-box-pink">
+                    <h3 class="panel-title">🎨 COR DA ARMAÇÃO & LENTES</h3>
+                    <div class="swatches-row" id="colorSwatches"></div>
+                    <div class="lens-row" id="lensButtons"></div>
+                </div>
+
+                <!-- Ajustes Finos -->
+                <div class="pixel-box pixel-box-gold">
+                    <h3 class="panel-title">🕹️ AJUSTE NO ROSTO</h3>
+                    <div class="slider-group">
+                        <div class="slider-row">
+                            <label for="sizeSlider">TAMANHO</label>
+                            <button class="btn-retro btn-small" id="sizeMinusBtn">-</button>
+                            <input type="range" id="sizeSlider" min="40" max="240" value="110">
+                            <button class="btn-retro btn-small" id="sizePlusBtn">+</button>
+                        </div>
+                        <div class="slider-row">
+                            <label for="rotSlider">ROTAÇÃO</label>
+                            <button class="btn-retro btn-small" id="rotMinusBtn">-</button>
+                            <input type="range" id="rotSlider" min="-35" max="35" value="0">
+                            <button class="btn-retro btn-small" id="rotPlusBtn">+</button>
+                        </div>
+                    </div>
+                    <div class="dpad-wrap">
+                        <div class="dpad" aria-label="Mover óculos">
+                            <div class="dpad-empty"></div>
+                            <button class="dpad-btn" id="moveUpBtn">▲</button>
+                            <div class="dpad-empty"></div>
+                            <button class="dpad-btn" id="moveLeftBtn">◀</button>
+                            <button class="dpad-btn" id="resetPosBtn" title="Centrar">●</button>
+                            <button class="dpad-btn" id="moveRightBtn">▶</button>
+                            <div class="dpad-empty"></div>
+                            <button class="dpad-btn" id="moveDownBtn">▼</button>
+                            <div class="dpad-empty"></div>
+                        </div>
+                        <div style="font-size: 7.5px; color: var(--text-muted); line-height: 1.7; max-width: 170px;">
+                            Usa o D-Pad ou arrasta diretamente na foto para encaixar os óculos na perfeição!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bandeja de Favoritos -->
+        <div class="pixel-box favorites-section">
+            <h3 class="panel-title">
+                <span>❤️ OS TEUS FAVORITOS (CLICA PARA COMPARAR)</span>
+                <span id="favCountBadge" style="color:var(--neon-pink);">0 GUARDADOS</span>
+            </h3>
+            <div class="favorites-tray" id="favoritesTray">
+                <div class="fav-empty">Ainda não guardaste nenhum look. Experimenta vários óculos e clica em "GUARDAR FAVORITO" para comparar!</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         MODAL DE AVALIAÇÃO RPG
+         ========================================================= -->
+    <div class="modal-backdrop" id="evalModal">
+        <div class="rpg-modal">
+            <div style="font-size: 11px; color: var(--neon-cyan); margin-bottom: 6px;">★ AVALIAÇÃO DO CARVALHO ★</div>
+            <div id="evalScanning" style="padding: 28px 0; font-size: 10px; color: var(--gold); line-height: 1.8;">
+                A ANALISAR ESTILO...<br>A CALIBRAR DIOPTRIAS 8-BIT...
+            </div>
+            <div id="evalResults" style="display:none;">
+                <div style="font-size: 9px; color: var(--text-muted);">CLASSIFICAÇÃO FINAL</div>
+                <div class="rpg-rank" id="evalRank">S</div>
+                <div class="stat-bar-row">
+                    <div class="stat-bar-label"><span>ESTILO</span><span id="statEstiloVal">0%</span></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" id="statEstiloBar"></div></div>
+                </div>
+                <div class="stat-bar-row">
+                    <div class="stat-bar-label"><span>CARISMA</span><span id="statCarismaVal">0%</span></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" id="statCarismaBar"></div></div>
+                </div>
+                <div class="stat-bar-row">
+                    <div class="stat-bar-label"><span>VISÃO RETRO</span><span id="statVisaoVal">0%</span></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" id="statVisaoBar"></div></div>
+                </div>
+                <div class="stat-bar-row">
+                    <div class="stat-bar-label"><span>VIBE RETRO</span><span id="statCarvalhoVal">0%</span></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" id="statCarvalhoBar"></div></div>
+                </div>
+                <div class="rpg-comment" id="evalComment"></div>
+                <button class="btn-retro btn-cyan" id="closeEvalBtn">CONTINUAR A PROVAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Notificação Retro -->
+    <div class="toast-retro" id="toastRetro"></div>
+
+    <script>
+        /* =========================================================
+           MOTOR DE SOM 8-BIT CHIPTUNE (WEB AUDIO API)
+           ========================================================= */
+        const SoundFX = (() => {
+            let ctx = null;
+            let muted = false;
+
+            function ensureCtx() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) ctx = new AudioCtx();
+                }
+                if (ctx && ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+            }
+
+            function playTone(freq, duration, type = 'square', volume = 0.08, delay = 0) {
+                if (muted) return;
+                try {
+                    ensureCtx();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + delay);
+                    osc.stop(ctx.currentTime + delay + duration);
+                } catch (e) { /* Silenciar erros de áudio */ }
+            }
+
+            return {
+                toggleMute() {
+                    muted = !muted;
+                    return muted;
+                },
+                isMuted: () => muted,
+                blip() { playTone(660, 0.06, 'square', 0.06); },
+                equip() {
+                    playTone(440, 0.06, 'square', 0.07, 0);
+                    playTone(660, 0.08, 'square', 0.07, 0.05);
+                },
+                startJingle() {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((n, i) => playTone(n, 0.11, 'square', 0.08, i * 0.08));
+                },
+                shutter() {
+                    playTone(180, 0.05, 'sawtooth', 0.1, 0);
+                    playTone(90, 0.07, 'triangle', 0.1, 0.04);
+                },
+                fanfare() {
+                    const seq = [
+                        { f: 523.25, d: 0.1, t: 0 },
+                        { f: 659.25, d: 0.1, t: 0.1 },
+                        { f: 783.99, d: 0.1, t: 0.2 },
+                        { f: 1046.5, d: 0.28, t: 0.3 }
+                    ];
+                    seq.forEach(s => playTone(s.f, s.d, 'square', 0.08, s.t));
+                }
+            };
+        })();
+
+        /* =========================================================
+           DADOS DO CATÁLOGO DE ÓCULOS, CORES E LENTES
+           ========================================================= */
+        const GLASSES_CATALOG = [
+            { id: 'classic_capa', name: 'Clássico Redondo', defaultColor: '#1a1a22', styleTag: 'capa' },
+            { id: 'aviator', name: "Aviador '86", defaultColor: '#d4af37', styleTag: 'estrela' },
+            { id: 'wayfarer', name: 'Wayfarer Neon', defaultColor: '#00f0ff', styleTag: 'intelectual' },
+            { id: 'cateye', name: 'Gatinho Vintage', defaultColor: '#e6196b', styleTag: 'glamour' },
+            { id: 'round', name: 'Redondos John', defaultColor: '#e8b923', styleTag: 'artista' },
+            { id: 'sportneon', name: 'Desportivo 80s', defaultColor: '#ff2a85', styleTag: 'radical' },
+            { id: 'square', name: 'Quadrados Retro', defaultColor: '#8c4a1c', styleTag: 'elegante' },
+            { id: 'heart', name: 'Coração Arcade', defaultColor: '#ff2a85', styleTag: 'coracao' },
+            { id: 'cyber8bit', name: 'Pixel Deal With It', defaultColor: '#15151a', styleTag: 'arcade' }
+        ];
+
+        const FRAME_COLORS = [
+            { name: 'Preto', hex: '#1a1a22' },
+            { name: 'Ouro', hex: '#e8b923' },
+            { name: 'Tartaruga', hex: '#8c4a1c' },
+            { name: 'Rosa Neon', hex: '#ff2a85' },
+            { name: 'Ciano', hex: '#00f0ff' },
+            { name: 'Vermelho', hex: '#d91e2a' },
+            { name: 'Branco', hex: '#f4f4ff' }
+        ];
+
+        const LENS_STYLES = [
+            { id: 'dark', name: 'Escuro', fill: 'rgba(12, 16, 24, 0.80)' },
+            { id: 'clear', name: 'Transparente', fill: 'rgba(200, 240, 255, 0.22)' },
+            { id: 'blue', name: 'Azul Neon', fill: 'rgba(0, 170, 255, 0.50)' },
+            { id: 'amber', name: 'Âmbar', fill: 'rgba(255, 160, 20, 0.48)' },
+            { id: 'mirror', name: 'Espelhado', fill: 'mirror' }
+        ];
+
+        /* =========================================================
+           ESTADO DA APLICAÇÃO
+           ========================================================= */
+        const state = {
+            coverImage: null,
+            coverPixelated: true,
+            playerImage: null, // HTMLImageElement ou HTMLCanvasElement
+            filter: '16bit',
+            selectedGlassId: 'classic_capa',
+            frameColor: '#1a1a22',
+            lensId: 'dark',
+            glassX: 320,
+            glassY: 215,
+            glassScale: 1.1,
+            glassRot: 0,
+            isDragging: false,
+            dragOffsetX: 0,
+            dragOffsetY: 0,
+            favorites: [],
+            webcamStream: null
+        };
+
+        /* =========================================================
+           CAPA: ILUSTRAÇÃO PIXEL-ART DA LOJA CARVALHO OCULISTA
+           ========================================================= */
+        function renderCoverCanvas() {
+            const canvas = document.getElementById('coverCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.imageSmoothingEnabled = false;
+
+            if (state.coverImage) {
+                // Desenhar foto carregada pelo utilizador
+                const img = state.coverImage;
+                const scale = Math.max(W / img.width, H / img.height);
+                const dw = img.width * scale;
+                const dh = img.height * scale;
+                const dx = (W - dw) / 2;
+                const dy = (H - dh) / 2;
+
+                if (state.coverPixelated) {
+                    const tmp = document.createElement('canvas');
+                    tmp.width = 128;
+                    tmp.height = 80;
+                    const tctx = tmp.getContext('2d');
+                    tctx.drawImage(img, dx * (128 / W), dy * (80 / H), dw * (128 / W), dh * (80 / H));
+                    ctx.clearRect(0, 0, W, H);
+                    ctx.drawImage(tmp, 0, 0, W, H);
+                } else {
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(img, dx, dy, dw, dh);
+                }
+
+                // Faixa retro inferior
+                ctx.fillStyle = 'rgba(11, 8, 26, 0.72)';
+                ctx.fillRect(0, H - 24, W, 24);
+                ctx.fillStyle = '#ffcc00';
+                ctx.font = '8px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('CARVALHO OCULISTA • PROVADOR RETRO', W / 2, H - 8);
+                return;
+            }
+
+            // 1. Céu Noturno Retro + Estrelas
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#09041f');
+            sky.addColorStop(0.55, '#1d1047');
+            sky.addColorStop(1, '#3b155e');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // Estrelas pixel
+            ctx.fillStyle = '#ffffff';
+            [[18,16],[44,28],[82,12],[120,24],[204,16],[252,26],[296,14],[28,54],[292,48],[162,12]].forEach(([x, y], i) => {
+                ctx.fillRect(x, y, 2, 2);
+                if (i % 3 === 0) {
+                    ctx.fillStyle = '#00f0ff';
+                    ctx.fillRect(x - 2, y, 6, 2);
+                    ctx.fillRect(x, y - 2, 2, 6);
+                    ctx.fillStyle = '#ffffff';
+                }
+            });
+
+            // 2. Passeio / Rua com grelha neon
+            ctx.fillStyle = '#120a29';
+            ctx.fillRect(0, 162, W, 38);
+            ctx.fillStyle = '#00f0ff';
+            ctx.fillRect(0, 162, W, 2);
+            ctx.strokeStyle = 'rgba(0, 240, 255, 0.32)';
+            ctx.lineWidth = 1;
+            for (let gx = -60; gx <= W + 60; gx += 32) {
+                ctx.beginPath();
+                ctx.moveTo(W / 2 + (gx - W / 2) * 0.45, 162);
+                ctx.lineTo(gx, 200);
+                ctx.stroke();
+            }
+
+            // 3. Fachada da Loja Carvalho Oculista
+            ctx.fillStyle = '#1e1640';
+            ctx.fillRect(36, 56, 248, 106);
+            ctx.fillStyle = '#2d225c';
+            ctx.fillRect(42, 62, 236, 98);
+
+            // Letreiro Neon Superior
+            ctx.fillStyle = '#0b061c';
+            ctx.fillRect(48, 28, 224, 34);
+            ctx.strokeStyle = '#ff2a85';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(48, 28, 224, 34);
+
+            ctx.fillStyle = '#ffcc00';
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('CARVALHO OCULISTA', W / 2, 49);
+
+            // Toldo às riscas retro (Ciano e Rosa Neon)
+            for (let i = 0; i < 12; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#ff2a85' : '#00f0ff';
+                ctx.fillRect(42 + i * 20, 64, 18, 14);
+                ctx.fillStyle = i % 2 === 0 ? '#b8145a' : '#009eb0';
+                ctx.fillRect(42 + i * 20, 78, 18, 4);
+            }
+
+            // Montra Esquerda iluminada
+            ctx.fillStyle = '#0c1f36';
+            ctx.fillRect(52, 92, 134, 62);
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(52, 92, 134, 62);
+
+            // Brilho diagonal na montra
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(60, 96, 18, 54);
+            ctx.fillRect(84, 96, 8, 54);
+
+            // Prateleiras e óculos pixel-art na montra
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(60, 120, 118, 3);
+            ctx.fillRect(60, 144, 118, 3);
+
+            function miniPixelGlasses(x, y, col) {
+                ctx.fillStyle = col;
+                ctx.fillRect(x, y, 10, 7);
+                ctx.fillRect(x + 14, y, 10, 7);
+                ctx.fillRect(x + 10, y + 2, 4, 2);
+                ctx.fillStyle = '#00f0ff';
+                ctx.fillRect(x + 2, y + 2, 6, 3);
+                ctx.fillRect(x + 16, y + 2, 6, 3);
+            }
+            miniPixelGlasses(66, 108, '#ff2a85');
+            miniPixelGlasses(106, 108, '#ffcc00');
+            miniPixelGlasses(146, 108, '#f4f4ff');
+            miniPixelGlasses(66, 132, '#00f0ff');
+            miniPixelGlasses(106, 132, '#ff2a85');
+            miniPixelGlasses(146, 132, '#ffcc00');
+
+            // Porta da loja à direita
+            ctx.fillStyle = '#140c2e';
+            ctx.fillRect(202, 92, 64, 70);
+            ctx.strokeStyle = '#ffcc00';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(202, 92, 64, 70);
+            ctx.fillStyle = '#1d324d';
+            ctx.fillRect(210, 100, 48, 32);
+            // Placa "ABERTO" na porta
+            ctx.fillStyle = '#39ff14';
+            ctx.fillRect(218, 112, 32, 10);
+            ctx.fillStyle = '#071a03';
+            ctx.font = '5px "Press Start 2P", monospace';
+            ctx.fillText('ABERTO', 234, 119);
+            // Maçaneta
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(256, 136, 4, 10);
+        }
+
+        /* =========================================================
+           NOTIFICAÇÕES TOAST RETRO E NAVEGAÇÃO ENTRE ECRÃS
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toastRetro');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2800);
+        }
+
+        function switchScreen(screenId) {
+            stopWebcam();
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =========================================================
+           AVATARES DEMO PIXEL-ART (PROGRAMÁTICOS)
+           ========================================================= */
+        function createDemoAvatarCanvas(variant) {
+            const c = document.createElement('canvas');
+            c.width = 320;
+            c.height = 240;
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+
+            // Fundo estúdio retro
+            const bg = ctx.createLinearGradient(0, 0, 0, 240);
+            if (variant === 1) {
+                bg.addColorStop(0, '#1e134f');
+                bg.addColorStop(1, '#0b3859');
+            } else {
+                bg.addColorStop(0, '#47104a');
+                bg.addColorStop(1, '#1c154a');
+            }
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 320, 240);
+
+            // Grelha decorativa de fundo
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            for (let y = 0; y < 240; y += 16) ctx.fillRect(0, y, 320, 2);
+
+            // Ombros / Camisola retro
+            ctx.fillStyle = variant === 1 ? '#00a8cc' : '#ff2a85';
+            ctx.fillRect(92, 184, 136, 56);
+            ctx.fillStyle = variant === 1 ? '#ffcc00' : '#00f0ff';
+            ctx.fillRect(110, 200, 100, 12);
+
+            // Pescoço
+            ctx.fillStyle = variant === 1 ? '#d99b72' : '#e6ae8a';
+            ctx.fillRect(140, 158, 40, 30);
+
+            // Cabelo atrás (Inês)
+            if (variant === 2) {
+                ctx.fillStyle = '#3b1c12';
+                ctx.fillRect(96, 44, 128, 132);
+            }
+
+            // Rosto
+            ctx.fillStyle = variant === 1 ? '#ebb086' : '#f5c29f';
+            ctx.fillRect(112, 62, 96, 104);
+
+            // Orelhas
+            ctx.fillRect(102, 100, 10, 22);
+            ctx.fillRect(208, 100, 10, 22);
+
+            // Cabelo topo
+            ctx.fillStyle = variant === 1 ? '#291a12' : '#3b1c12';
+            if (variant === 1) {
+                ctx.fillRect(108, 44, 104, 28);
+                ctx.fillRect(104, 56, 14, 34);
+                ctx.fillRect(202, 56, 14, 34);
+            } else {
+                ctx.fillRect(104, 40, 112, 30);
+                ctx.fillRect(104, 58, 16, 42);
+                ctx.fillRect(200, 58, 16, 42);
+            }
+
+            // Sobrancelhas
+            ctx.fillStyle = '#291a12';
+            ctx.fillRect(126, 94, 24, 5);
+            ctx.fillRect(170, 94, 24, 5);
+
+            // Olhos
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(128, 104, 20, 12);
+            ctx.fillRect(172, 104, 20, 12);
+            ctx.fillStyle = variant === 1 ? '#1c2b4a' : '#2d5934';
+            ctx.fillRect(136, 106, 8, 10);
+            ctx.fillRect(180, 106, 8, 10);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(138, 107, 3, 3);
+            ctx.fillRect(182, 107, 3, 3);
+
+            // Nariz
+            ctx.fillStyle = '#cf8e63';
+            ctx.fillRect(156, 114, 8, 18);
+
+            // Sorriso
+            ctx.fillStyle = '#a83c3c';
+            ctx.fillRect(142, 142, 36, 8);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(146, 144, 28, 3);
+
+            return c;
+        }
+
+        function drawDemoPreviews() {
+            [1, 2].forEach(num => {
+                const src = createDemoAvatarCanvas(num);
+                const prev = document.getElementById('demoPreview' + num);
+                const pctx = prev.getContext('2d');
+                pctx.imageSmoothingEnabled = false;
+                pctx.drawImage(src, 40, 10, 240, 220, 0, 0, 64, 64);
+            });
+        }
+
+        /* =========================================================
+           DESENHO DOS 9 MODELOS DE ÓCULOS EM ESTILO RETRO/PIXEL
+           ========================================================= */
+        function drawGlassesOnCtx(ctx, glassId, frameColor, lensFill) {
+            ctx.save();
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // Suporte para lente espelhada retro
+            let effectiveLens = lensFill;
+            if (lensFill === 'mirror') {
+                const mg = ctx.createLinearGradient(-90, -28, 90, 28);
+                mg.addColorStop(0, 'rgba(0, 240, 255, 0.82)');
+                mg.addColorStop(0.5, 'rgba(255, 42, 133, 0.72)');
+                mg.addColorStop(1, 'rgba(255, 204, 0, 0.80)');
+                effectiveLens = mg;
+            }
+
+            // Função auxiliar de brilho retro na lente
+            function drawGlint(x, y, w, h) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+                ctx.fillRect(x + w * 0.14, y + h * 0.16, Math.max(4, w * 0.18), Math.max(4, h * 0.14));
+                ctx.fillRect(x + w * 0.14, y + h * 0.36, Math.max(3, w * 0.1), Math.max(3, h * 0.1));
+            }
+
+            if (glassId === 'classic_capa') {
+                // 1. Clássico Capa (Redondos escuros estilo foto de capa)
+                ctx.fillStyle = effectiveLens;
+                ctx.beginPath(); ctx.ellipse(-54, 2, 37, 32, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(54, 2, 37, 32, 0, 0, Math.PI * 2); ctx.fill();
+                drawGlint(-78, -20, 48, 44);
+                drawGlint(30, -20, 48, 44);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.ellipse(-54, 2, 37, 32, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(54, 2, 37, 32, 0, 0, Math.PI * 2); ctx.stroke();
+                // Ponte keyhole e hastes
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-18, -10, 36, 9);
+                ctx.fillRect(-102, -14, 14, 9);
+                ctx.fillRect(88, -14, 14, 9);
+                ctx.fillStyle = '#dcdcdc';
+                ctx.fillRect(-95, -11, 4, 3);
+                ctx.fillRect(91, -11, 4, 3);
+
+            } else if (glassId === 'wayfarer') {
+                // 2. Wayfarer Neon
+                ctx.fillStyle = effectiveLens;
+                ctx.fillRect(-94, -26, 78, 52);
+                ctx.fillRect(16, -26, 78, 52);
+                drawGlint(-94, -26, 78, 52);
+                drawGlint(16, -26, 78, 52);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 10;
+                ctx.strokeRect(-94, -26, 78, 52);
+                ctx.strokeRect(16, -26, 78, 52);
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-16, -14, 32, 10);
+                ctx.fillRect(-108, -24, 14, 10);
+                ctx.fillRect(94, -24, 14, 10);
+
+            } else if (glassId === 'aviator') {
+                // 3. Aviador '86 (Ponte dupla)
+                function aviatorLens(sign) {
+                    ctx.beginPath();
+                    ctx.moveTo(sign * 14, -22);
+                    ctx.lineTo(sign * 92, -22);
+                    ctx.quadraticCurveTo(sign * 102, 24, sign * 64, 34);
+                    ctx.quadraticCurveTo(sign * 18, 34, sign * 14, -4);
+                    ctx.closePath();
+                }
+                ctx.fillStyle = effectiveLens;
+                aviatorLens(-1); ctx.fill();
+                aviatorLens(1); ctx.fill();
+                drawGlint(-84, -18, 58, 42);
+                drawGlint(26, -18, 58, 42);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 5;
+                aviatorLens(-1); ctx.stroke();
+                aviatorLens(1); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-22, -24); ctx.lineTo(22, -24);
+                ctx.moveTo(-16, -12); ctx.lineTo(16, -12);
+                ctx.stroke();
+
+            } else if (glassId === 'round') {
+                // 4. Redondos John
+                ctx.fillStyle = effectiveLens;
+                ctx.beginPath(); ctx.arc(-54, 0, 34, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(54, 0, 34, 0, Math.PI * 2); ctx.fill();
+                drawGlint(-74, -20, 40, 40);
+                drawGlint(34, -20, 40, 40);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(-54, 0, 34, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(54, 0, 34, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, 2, 20, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+
+            } else if (glassId === 'cateye') {
+                // 5. Gatinho Vintage
+                function catLens(sign) {
+                    ctx.beginPath();
+                    ctx.moveTo(sign * 14, -14);
+                    ctx.lineTo(sign * 106, -34);
+                    ctx.lineTo(sign * 88, 22);
+                    ctx.quadraticCurveTo(sign * 42, 32, sign * 14, 10);
+                    ctx.closePath();
+                }
+                ctx.fillStyle = effectiveLens;
+                catLens(-1); ctx.fill();
+                catLens(1); ctx.fill();
+                drawGlint(-84, -20, 56, 36);
+                drawGlint(28, -20, 56, 36);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 8;
+                catLens(-1); ctx.stroke();
+                catLens(1); ctx.stroke();
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-16, -12, 32, 8);
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-100, -32, 6, 6);
+                ctx.fillRect(94, -32, 6, 6);
+
+            } else if (glassId === 'square') {
+                // 6. Quadrados Retro
+                ctx.fillStyle = effectiveLens;
+                ctx.beginPath();
+                ctx.roundRect(-94, -28, 78, 56, 10);
+                ctx.roundRect(16, -28, 78, 56, 10);
+                ctx.fill();
+                drawGlint(-94, -28, 78, 56);
+                drawGlint(16, -28, 78, 56);
+
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.roundRect(-94, -28, 78, 56, 10);
+                ctx.roundRect(16, -28, 78, 56, 10);
+                ctx.stroke();
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-16, -14, 32, 10);
+
+            } else if (glassId === 'heart') {
+                // 7. Coração Arcade
+                function heartPath(cx) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx, 28);
+                    ctx.bezierCurveTo(cx - 46, 4, cx - 44, -34, cx - 18, -32);
+                    ctx.bezierCurveTo(cx - 4, -32, cx, -16, cx, -14);
+                    ctx.bezierCurveTo(cx, -16, cx + 4, -32, cx + 18, -32);
+                    ctx.bezierCurveTo(cx + 44, -34, cx + 46, 4, cx, 28);
+                    ctx.closePath();
+                }
+                ctx.fillStyle = effectiveLens;
+                heartPath(-54); ctx.fill();
+                heartPath(54); ctx.fill();
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 7;
+                heartPath(-54); ctx.stroke();
+                heartPath(54); ctx.stroke();
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-18, -14, 36, 7);
+
+            } else if (glassId === 'cyber8bit') {
+                // 8. Pixel Deal With It
+                const p = 10;
+                ctx.fillStyle = frameColor;
+                ctx.fillRect(-10 * p, -2 * p, 20 * p, p);
+                ctx.fillRect(-9 * p, -1 * p, 8 * p, 3 * p);
+                ctx.fillRect(1 * p, -1 * p, 8 * p, 3 * p);
+                ctx.fillRect(-8 * p, 2 * p, 6 * p, p);
+                ctx.fillRect(2 * p, 2 * p, 6 * p, p);
+
+                ctx.fillStyle = lensFill === 'rgba(200, 240, 255, 0.22)' ? 'rgba(10, 12, 24, 0.85)' : effectiveLens;
+                ctx.fillRect(-8 * p, -1 * p, 6 * p, 2 * p);
+                ctx.fillRect(2 * p, -1 * p, 6 * p, 2 * p);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-7 * p, -1 * p, p, p);
+                ctx.fillRect(-6 * p, 0, p, p);
+                ctx.fillRect(3 * p, -1 * p, p, p);
+                ctx.fillRect(4 * p, 0, p, p);
+
+            } else if (glassId === 'sportneon') {
+                // 9. Desportivo 80s (Visor)
+                ctx.beginPath();
+                ctx.moveTo(-102, -26);
+                ctx.lineTo(102, -26);
+                ctx.lineTo(92, 22);
+                ctx.lineTo(24, 24);
+                ctx.lineTo(0, 6);
+                ctx.lineTo(-24, 24);
+                ctx.lineTo(-92, 22);
+                ctx.closePath();
+
+                ctx.fillStyle = effectiveLens;
+                ctx.fill();
+                ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+                ctx.fillRect(-94, -14, 188, 8);
+                ctx.strokeStyle = frameColor;
+                ctx.lineWidth = 9;
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        /* =========================================================
+           RENDERIZAÇÃO DO CANVAS PRINCIPAL DO PROVADOR
+           ========================================================= */
+        function renderMainCanvas(targetCanvas = null, includeBadge = false) {
+            const canvas = targetCanvas || document.getElementById('mainCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            if (state.playerImage) {
+                const img = state.playerImage;
+                const scale = Math.max(W / img.width, H / img.height);
+                const dw = img.width * scale;
+                const dh = img.height * scale;
+                const dx = (W - dw) / 2;
+                const dy = (H - dh) / 2;
+
+                if (state.filter === 'original') {
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(img, dx, dy, dw, dh);
+                } else {
+                    // Criar buffer pixelado conforme o filtro escolhido
+                    const factor = state.filter === '8bit' ? 5 : (state.filter === 'gameboy' ? 4 : 3);
+                    const pw = Math.floor(W / factor);
+                    const ph = Math.floor(H / factor);
+                    const tmp = document.createElement('canvas');
+                    tmp.width = pw;
+                    tmp.height = ph;
+                    const tctx = tmp.getContext('2d');
+                    tctx.drawImage(img, dx / factor, dy / factor, dw / factor, dh / factor);
+
+                    if (state.filter === 'gameboy' || state.filter === '8bit') {
+                        const imgData = tctx.getImageData(0, 0, pw, ph);
+                        const d = imgData.data;
+                        if (state.filter === 'gameboy') {
+                            // Paleta clássica Game Boy 4 tons de verde
+                            const palette = [
+                                [15, 56, 15],
+                                [48, 98, 48],
+                                [139, 172, 15],
+                                [155, 188, 15]
+                            ];
+                            for (let i = 0; i < d.length; i += 4) {
+                                const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                                const idx = Math.min(3, Math.floor(lum / 64));
+                                d[i] = palette[idx][0];
+                                d[i + 1] = palette[idx][1];
+                                d[i + 2] = palette[idx][2];
+                            }
+                        } else {
+                            // Quantização de cor 8-bit
+                            for (let i = 0; i < d.length; i += 4) {
+                                d[i] = Math.round(d[i] / 51) * 51;
+                                d[i + 1] = Math.round(d[i + 1] / 51) * 51;
+                                d[i + 2] = Math.round(d[i + 2] / 51) * 51;
+                            }
+                        }
+                        tctx.putImageData(imgData, 0, 0);
+                    }
+
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(tmp, 0, 0, W, H);
+                }
+            }
+
+            // Desenhar os óculos posicionados
+            const lensObj = LENS_STYLES.find(l => l.id === state.lensId) || LENS_STYLES[0];
+            ctx.save();
+            ctx.translate(state.glassX, state.glassY);
+            ctx.rotate((state.glassRot * Math.PI) / 180);
+            ctx.scale(state.glassScale, state.glassScale);
+            drawGlassesOnCtx(ctx, state.selectedGlassId, state.frameColor, lensObj.fill);
+            ctx.restore();
+
+            // Moldura & Selo para exportação PNG
+            if (includeBadge) {
+                ctx.strokeStyle = '#00f0ff';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(6, 6, W - 12, H - 12);
+
+                ctx.fillStyle = 'rgba(11, 8, 26, 0.88)';
+                ctx.fillRect(12, H - 46, W - 24, 34);
+                ctx.fillStyle = '#ffcc00';
+                ctx.font = '12px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                const gObj = GLASSES_CATALOG.find(g => g.id === state.selectedGlassId);
+                ctx.fillText(`CARVALHO OCULISTA • ${gObj ? gObj.name.toUpperCase() : ''}`, W / 2, H - 24);
+            }
+        }
+
+        /* =========================================================
+           CONSTRUÇÃO DOS CONTROLOS DO PROVADOR
+           ========================================================= */
+        function buildCatalogUI() {
+            const grid = document.getElementById('glassesGrid');
+            grid.innerHTML = '';
+
+            GLASSES_CATALOG.forEach(g => {
+                const btn = document.createElement('button');
+                btn.className = 'glass-card' + (g.id === state.selectedGlassId ? ' active' : '');
+                btn.dataset.id = g.id;
+
+                const prev = document.createElement('canvas');
+                prev.width = 220;
+                prev.height = 90;
+                prev.className = 'glass-preview-canvas';
+                const pctx = prev.getContext('2d');
+                pctx.translate(110, 45);
+                pctx.scale(0.85, 0.85);
+                drawGlassesOnCtx(pctx, g.id, g.defaultColor, 'rgba(0, 240, 255, 0.28)');
+
+                const label = document.createElement('span');
+                label.textContent = g.name;
+
+                btn.appendChild(prev);
+                btn.appendChild(label);
+                btn.addEventListener('click', () => {
+                    SoundFX.equip();
+                    state.selectedGlassId = g.id;
+                    state.frameColor = g.defaultColor;
+                    document.getElementById('activeGlassLabel').textContent = g.name.toUpperCase();
+                    updateCatalogActive();
+                    updateSwatchesActive();
+                    renderMainCanvas();
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function updateCatalogActive() {
+            document.querySelectorAll('.glass-card').forEach(el => {
+                el.classList.toggle('active', el.dataset.id === state.selectedGlassId);
+            });
+        }
+
+        function buildSwatchesUI() {
+            const row = document.getElementById('colorSwatches');
+            row.innerHTML = '';
+            FRAME_COLORS.forEach(c => {
+                const sw = document.createElement('button');
+                sw.className = 'swatch' + (c.hex === state.frameColor ? ' active' : '');
+                sw.style.backgroundColor = c.hex;
+                sw.title = c.name;
+                sw.dataset.hex = c.hex;
+                sw.addEventListener('click', () => {
+                    SoundFX.blip();
+                    state.frameColor = c.hex;
+                    updateSwatchesActive();
+                    renderMainCanvas();
+                });
+                row.appendChild(sw);
+            });
+
+            const lRow = document.getElementById('lensButtons');
+            lRow.innerHTML = '';
+            LENS_STYLES.forEach(l => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-pill' + (l.id === state.lensId ? ' active' : '');
+                btn.textContent = l.name;
+                btn.dataset.lens = l.id;
+                btn.addEventListener('click', () => {
+                    SoundFX.blip();
+                    state.lensId = l.id;
+                    document.querySelectorAll('#lensButtons .filter-pill').forEach(b => {
+                        b.classList.toggle('active', b.dataset.lens === state.lensId);
+                    });
+                    renderMainCanvas();
+                });
+                lRow.appendChild(btn);
+            });
+        }
+
+        function updateSwatchesActive() {
+            document.querySelectorAll('.swatch').forEach(sw => {
+                sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === state.frameColor.toLowerCase());
+            });
+        }
+
+        /* =========================================================
+           ARRASTAR ÓCULOS NO CANVAS (RATO + TOQUE)
+           ========================================================= */
+        function setupCanvasDrag() {
+            const canvas = document.getElementById('mainCanvas');
+
+            function getCanvasCoords(evt) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return {
+                    x: ((clientX - rect.left) / rect.width) * canvas.width,
+                    y: ((clientY - rect.top) / rect.height) * canvas.height
+                };
+            }
+
+            function startDrag(evt) {
+                if (!state.playerImage) return;
+                evt.preventDefault();
+                const pt = getCanvasCoords(evt);
+                state.isDragging = true;
+                state.dragOffsetX = pt.x - state.glassX;
+                state.dragOffsetY = pt.y - state.glassY;
+            }
+
+            function moveDrag(evt) {
+                if (!state.isDragging) return;
+                evt.preventDefault();
+                const pt = getCanvasCoords(evt);
+                state.glassX = Math.max(40, Math.min(canvas.width - 40, pt.x - state.dragOffsetX));
+                state.glassY = Math.max(40, Math.min(canvas.height - 40, pt.y - state.dragOffsetY));
+                renderMainCanvas();
+            }
+
+            function endDrag() {
+                state.isDragging = false;
+            }
+
+            canvas.addEventListener('mousedown', startDrag);
+            window.addEventListener('mousemove', moveDrag);
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', startDrag, { passive: false });
+            window.addEventListener('touchmove', moveDrag, { passive: false });
+            window.addEventListener('touchend', endDrag);
+        }
+
+        /* =========================================================
+           WEBCAM (COM TRATAMENTO DE ERROS)
+           ========================================================= */
+        async function openWebcam() {
+            const box = document.getElementById('webcamBox');
+            const video = document.getElementById('webcamVideo');
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Câmara não suportada neste navegador. Tenta carregar uma foto!');
+                return;
+            }
+            try {
+                state.webcamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                video.srcObject = state.webcamStream;
+                box.classList.add('active');
+                SoundFX.blip();
+            } catch (err) {
+                showToast('Não foi possível aceder à câmara. Verifica as permissões ou usa um Avatar Demo!');
+            }
+        }
+
+        function stopWebcam() {
+            if (state.webcamStream) {
+                state.webcamStream.getTracks().forEach(t => t.stop());
+                state.webcamStream = null;
+            }
+            document.getElementById('webcamBox').classList.remove('active');
+        }
+
+        function snapWebcamPhoto() {
+            const video = document.getElementById('webcamVideo');
+            if (!video.videoWidth) return;
+            SoundFX.shutter();
+            const c = document.createElement('canvas');
+            c.width = video.videoWidth;
+            c.height = video.videoHeight;
+            const ctx = c.getContext('2d');
+            // Espelhar como no preview
+            ctx.translate(c.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0);
+            stopWebcam();
+            enterFittingRoom(c);
+        }
+
+        /* =========================================================
+           ENTRAR NO PROVADOR
+           ========================================================= */
+        function enterFittingRoom(imageSource) {
+            state.playerImage = imageSource;
+            state.glassX = 320;
+            state.glassY = 215;
+            state.glassScale = 1.1;
+            state.glassRot = 0;
+            document.getElementById('sizeSlider').value = 110;
+            document.getElementById('rotSlider').value = 0;
+            switchScreen('screen-fitting');
+            renderMainCanvas();
+            showToast('Arrasta os óculos para os ajustar ao teu rosto!');
+        }
+
+        /* =========================================================
+           AVALIAÇÃO RPG ("AVALIAR LOOK!")
+           ========================================================= */
+        const COMMENTS_PT = {
+            capa: 'LENDÁRIO! Com o Clássico Redondo tens o selo oficial do Carvalho Oculista. Estilo intemporal!',
+            intelectual: 'Espetacular! Com estes Wayfarer Neon pareces o rei das arcadas retro. O Sr. Carvalho aprova!',
+            estrela: 'Puro estilo anos 80! Com estes Aviador \'86 vais brilhar mais do que o neon da montra!',
+            artista: 'Que pinta vintage! Os Redondos John dão-te um carisma fora de série!',
+            glamour: 'Arrasaste! Estes Gatinho Vintage dão-te um ar digno de capa de revista dos anos 80!',
+            elegante: 'Elegância pura! Os Quadrados Retro assentam-te que nem uma luva!',
+            coracao: 'Amor à primeira vista! Os Coração Arcade conquistaram 100% da pontuação!',
+            arcade: 'NÍVEL MÁXIMO DE COOL! Estes Pixel Deal With It foram feitos à tua medida!',
+            radical: 'Velocidade máxima! Com estes Desportivo 80s estás pronto para bater todos os recordes!'
+        };
+
+        function runEvaluation() {
+            SoundFX.blip();
+            const modal = document.getElementById('evalModal');
+            const scan = document.getElementById('evalScanning');
+            const res = document.getElementById('evalResults');
+
+            scan.style.display = 'block';
+            res.style.display = 'none';
+            modal.classList.add('active');
+
+            // Reset barras
+            ['statEstiloBar', 'statCarismaBar', 'statVisaoBar', 'statCarvalhoBar'].forEach(id => {
+                document.getElementById(id).style.width = '0%';
+            });
+
+            setTimeout(() => {
+                SoundFX.fanfare();
+                scan.style.display = 'none';
+                res.style.display = 'block';
+
+                const gObj = GLASSES_CATALOG.find(g => g.id === state.selectedGlassId) || GLASSES_CATALOG[0];
+                const estilo = 84 + Math.floor(Math.random() * 16);
+                const carisma = 82 + Math.floor(Math.random() * 18);
+                const visao = 88 + Math.floor(Math.random() * 13);
+                const vibe89 = Math.round((estilo + carisma + visao) / 3);
+
+                let rank = 'A';
+                if (vibe89 >= 95) rank = 'S+';
+                else if (vibe89 >= 91) rank = 'S';
+                else if (vibe89 < 86) rank = 'B';
+
+                document.getElementById('evalRank').textContent = rank;
+                document.getElementById('statEstiloVal').textContent = estilo + '%';
+                document.getElementById('statCarismaVal').textContent = carisma + '%';
+                document.getElementById('statVisaoVal').textContent = visao + '%';
+                document.getElementById('statCarvalhoVal').textContent = vibe89 + '%';
+                document.getElementById('evalComment').textContent = COMMENTS_PT[gObj.styleTag];
+
+                requestAnimationFrame(() => {
+                    document.getElementById('statEstiloBar').style.width = estilo + '%';
+                    document.getElementById('statCarismaBar').style.width = carisma + '%';
+                    document.getElementById('statVisaoBar').style.width = visao + '%';
+                    document.getElementById('statCarvalhoBar').style.width = vibe89 + '%';
+                });
+            }, 950);
+        }
+
+        /* =========================================================
+           FAVORITOS E EXPORTAÇÃO PNG
+           ========================================================= */
+        function saveFavorite() {
+            if (!state.playerImage) return;
+            SoundFX.equip();
+            const mainCanvas = document.getElementById('mainCanvas');
+            const thumb = mainCanvas.toDataURL('image/png');
+            const gObj = GLASSES_CATALOG.find(g => g.id === state.selectedGlassId);
+
+            state.favorites.unshift({
+                id: Date.now(),
+                thumb,
+                glassId: state.selectedGlassId,
+                glassName: gObj ? gObj.name : 'Óculos',
+                frameColor: state.frameColor,
+                lensId: state.lensId,
+                filter: state.filter,
+                glassX: state.glassX,
+                glassY: state.glassY,
+                glassScale: state.glassScale,
+                glassRot: state.glassRot
+            });
+
+            renderFavoritesTray();
+            showToast('Guardado nos Favoritos! Clica para comparar.');
+        }
+
+        function renderFavoritesTray() {
+            const tray = document.getElementById('favoritesTray');
+            document.getElementById('favCountBadge').textContent = `${state.favorites.length} GUARDADOS`;
+
+            if (state.favorites.length === 0) {
+                tray.innerHTML = '<div class="fav-empty">Ainda não guardaste nenhum look. Experimenta vários óculos e clica em "GUARDAR FAVORITO" para comparar!</div>';
+                return;
+            }
+
+            tray.innerHTML = '';
+            state.favorites.forEach(fav => {
+                const card = document.createElement('div');
+                card.className = 'fav-item';
+                card.innerHTML = `
+                    <img src="${fav.thumb}" alt="${fav.glassName}">
+                    <span>${fav.glassName}</span>
+                `;
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'fav-del';
+                delBtn.textContent = 'X';
+                delBtn.title = 'Remover';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    SoundFX.blip();
+                    state.favorites = state.favorites.filter(f => f.id !== fav.id);
+                    renderFavoritesTray();
+                });
+
+                card.appendChild(delBtn);
+                card.addEventListener('click', () => {
+                    SoundFX.equip();
+                    state.selectedGlassId = fav.glassId;
+                    state.frameColor = fav.frameColor;
+                    state.lensId = fav.lensId;
+                    state.filter = fav.filter;
+                    state.glassX = fav.glassX;
+                    state.glassY = fav.glassY;
+                    state.glassScale = fav.glassScale;
+                    state.glassRot = fav.glassRot;
+
+                    document.getElementById('sizeSlider').value = Math.round(state.glassScale * 100);
+                    document.getElementById('rotSlider').value = state.glassRot;
+                    document.getElementById('activeGlassLabel').textContent = fav.glassName.toUpperCase();
+
+                    updateCatalogActive();
+                    updateSwatchesActive();
+                    document.querySelectorAll('#filterBar .filter-pill').forEach(b => {
+                        b.classList.toggle('active', b.dataset.filter === state.filter);
+                    });
+                    document.querySelectorAll('#lensButtons .filter-pill').forEach(b => {
+                        b.classList.toggle('active', b.dataset.lens === state.lensId);
+                    });
+                    renderMainCanvas();
+                    showToast(`Look "${fav.glassName}" carregado!`);
+                });
+                tray.appendChild(card);
+            });
+        }
+
+        function downloadRetroPhoto() {
+            if (!state.playerImage) return;
+            SoundFX.shutter();
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = 640;
+            exportCanvas.height = 480;
+            renderMainCanvas(exportCanvas, true);
+
+            const link = document.createElement('a');
+            link.download = `carvalho-oculista-retro-${state.selectedGlassId}.png`;
+            link.href = exportCanvas.toDataURL('image/png');
+            link.click();
+            showToast('Foto retro descarregada com sucesso!');
+        }
+
+        /* =========================================================
+           INICIALIZAÇÃO E EVENT LISTENERS
+           ========================================================= */
+        window.onload = function () {
+            renderCoverCanvas();
+            drawDemoPreviews();
+            buildCatalogUI();
+            buildSwatchesUI();
+            setupCanvasDrag();
+
+            // Barra Superior
+            document.getElementById('brandHomeBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                switchScreen('screen-title');
+            });
+
+            document.getElementById('crtToggleBtn').addEventListener('click', (e) => {
+                SoundFX.blip();
+                document.body.classList.toggle('no-crt');
+                const on = !document.body.classList.contains('no-crt');
+                e.target.textContent = on ? '📺 CRT: ON' : '📺 CRT: OFF';
+            });
+
+            document.getElementById('muteToggleBtn').addEventListener('click', (e) => {
+                const muted = SoundFX.toggleMute();
+                e.target.textContent = muted ? '🔇 SOM: OFF' : '🔊 SOM: ON';
+                if (!muted) SoundFX.blip();
+            });
+
+            // Ecrã 1: Capa
+            document.getElementById('uploadCoverBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                document.getElementById('coverFileInput').click();
+            });
+
+            document.getElementById('coverFileInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.coverImage = img;
+                        document.getElementById('toggleCoverPixelBtn').style.display = 'inline-flex';
+                        renderCoverCanvas();
+                        SoundFX.equip();
+                        showToast('Foto de capa atualizada!');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('toggleCoverPixelBtn').addEventListener('click', (e) => {
+                SoundFX.blip();
+                state.coverPixelated = !state.coverPixelated;
+                e.target.textContent = state.coverPixelated ? '👾 ESTILO PIXEL 16-BIT' : '📷 FOTO ORIGINAL';
+                renderCoverCanvas();
+            });
+
+            document.getElementById('startGameBtn').addEventListener('click', () => {
+                SoundFX.startJingle();
+                switchScreen('screen-select');
+            });
+
+            // Ecrã 2: Seleção de Foto
+            document.getElementById('uploadPlayerPhotoBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                document.getElementById('playerFileInput').click();
+            });
+
+            document.getElementById('playerFileInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        SoundFX.shutter();
+                        enterFittingRoom(img);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('openWebcamBtn').addEventListener('click', openWebcam);
+            document.getElementById('snapPhotoBtn').addEventListener('click', snapWebcamPhoto);
+            document.getElementById('cancelWebcamBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                stopWebcam();
+            });
+
+            document.getElementById('demoChar1Btn').addEventListener('click', () => {
+                SoundFX.equip();
+                enterFittingRoom(createDemoAvatarCanvas(1));
+            });
+
+            document.getElementById('demoChar2Btn').addEventListener('click', () => {
+                SoundFX.equip();
+                enterFittingRoom(createDemoAvatarCanvas(2));
+            });
+
+            document.getElementById('backToTitleBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                switchScreen('screen-title');
+            });
+
+            // Ecrã 3: Filtros e Ajustes
+            document.querySelectorAll('#filterBar .filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    SoundFX.blip();
+                    state.filter = btn.dataset.filter;
+                    document.querySelectorAll('#filterBar .filter-pill').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderMainCanvas();
+                });
+            });
+
+            const sizeSlider = document.getElementById('sizeSlider');
+            const rotSlider = document.getElementById('rotSlider');
+
+            sizeSlider.addEventListener('input', () => {
+                state.glassScale = Number(sizeSlider.value) / 100;
+                renderMainCanvas();
+            });
+
+            rotSlider.addEventListener('input', () => {
+                state.glassRot = Number(rotSlider.value);
+                renderMainCanvas();
+            });
+
+            document.getElementById('sizeMinusBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                sizeSlider.value = Math.max(40, Number(sizeSlider.value) - 10);
+                state.glassScale = Number(sizeSlider.value) / 100;
+                renderMainCanvas();
+            });
+            document.getElementById('sizePlusBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                sizeSlider.value = Math.min(240, Number(sizeSlider.value) + 10);
+                state.glassScale = Number(sizeSlider.value) / 100;
+                renderMainCanvas();
+            });
+            document.getElementById('rotMinusBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                rotSlider.value = Math.max(-35, Number(rotSlider.value) - 3);
+                state.glassRot = Number(rotSlider.value);
+                renderMainCanvas();
+            });
+            document.getElementById('rotPlusBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                rotSlider.value = Math.min(35, Number(rotSlider.value) + 3);
+                state.glassRot = Number(rotSlider.value);
+                renderMainCanvas();
+            });
+
+            // D-Pad
+            const step = 8;
+            document.getElementById('moveUpBtn').addEventListener('click', () => { SoundFX.blip(); state.glassY -= step; renderMainCanvas(); });
+            document.getElementById('moveDownBtn').addEventListener('click', () => { SoundFX.blip(); state.glassY += step; renderMainCanvas(); });
+            document.getElementById('moveLeftBtn').addEventListener('click', () => { SoundFX.blip(); state.glassX -= step; renderMainCanvas(); });
+            document.getElementById('moveRightBtn').addEventListener('click', () => { SoundFX.blip(); state.glassX += step; renderMainCanvas(); });
+            document.getElementById('resetPosBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                state.glassX = 320;
+                state.glassY = 215;
+                state.glassScale = 1.1;
+                state.glassRot = 0;
+                sizeSlider.value = 110;
+                rotSlider.value = 0;
+                renderMainCanvas();
+            });
+
+            // Ações do Provador
+            document.getElementById('evaluateBtn').addEventListener('click', runEvaluation);
+            document.getElementById('closeEvalBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                document.getElementById('evalModal').classList.remove('active');
+            });
+            document.getElementById('saveFavBtn').addEventListener('click', saveFavorite);
+            document.getElementById('downloadBtn').addEventListener('click', downloadRetroPhoto);
+            document.getElementById('changePhotoBtn').addEventListener('click', () => {
+                SoundFX.blip();
+                switchScreen('screen-select');
+            });
+        };
+    </script>
+</body>
+</html>

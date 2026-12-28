@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Professor Shibão - Retro Arcade Fitness</title>
+    <!-- Fonte Pixel Art Retro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================
+           ESTILOS GERAIS E TEMA RETRO ARCADE
+           ========================================= */
+        :root {
+            --bg-dark: #0f0c29;
+            --cabinet-bg: #1a1638;
+            --neon-pink: #ff2a85;
+            --neon-cyan: #00f3ff;
+            --neon-yellow: #ffe600;
+            --neon-green: #39ff14;
+            --neon-red: #ff3131;
+            --text-light: #ffffff;
+            --border-pixel: #4a3f8a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at center, #241b54 0%, #0b081d 100%);
+            color: var(--text-light);
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Efeito subtil de Scanlines CRT */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.18) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 999;
+        }
+
+        /* Contentor Principal da Máquina Arcade */
+        .arcade-wrapper {
+            width: 100%;
+            max-width: 920px;
+            height: 100vh;
+            max-height: 760px;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            gap: 8px;
+            position: relative;
+        }
+
+        /* =========================================
+           HUD SUPERIOR
+           ========================================= */
+        .hud-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: #120e29;
+            border: 3px solid var(--neon-cyan);
+            border-radius: 10px;
+            padding: 8px 12px;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25), inset 0 0 8px rgba(0, 0, 0, 0.8);
+            gap: 8px;
+            font-size: 10px;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .hud-label {
+            color: var(--neon-cyan);
+            font-size: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .hud-value {
+            color: #fff;
+            font-size: 11px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .hud-value.yellow { color: var(--neon-yellow); }
+        .hud-value.pink { color: var(--neon-pink); }
+        .hud-value.green { color: var(--neon-green); }
+
+        .lives-container {
+            display: flex;
+            gap: 4px;
+            font-size: 14px;
+        }
+
+        .heart-lost {
+            opacity: 0.2;
+            filter: grayscale(1);
+        }
+
+        .hud-progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 100px;
+        }
+
+        .hud-progress-bar {
+            width: 100px;
+            height: 10px;
+            background: #2b235a;
+            border: 2px solid #fff;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .hud-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-yellow));
+            transition: width 0.25s ease;
+        }
+
+        .hud-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: #2b235a;
+            color: #fff;
+            border: 2px solid var(--neon-pink);
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+            box-shadow: 0 3px 0 #8a1045;
+        }
+
+        .icon-btn:hover { background: #3d3180; }
+        .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a1045; }
+
+        /* =========================================
+           ÁREA DO PALCO / CANVAS
+           ========================================= */
+        .stage-container {
+            position: relative;
+            flex: 1;
+            min-height: 240px;
+            background: #1b1636;
+            border: 4px solid var(--neon-pink);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255, 42, 133, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage-container.shake {
+            animation: shakeAnim 0.25s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-6px, 3px); }
+            40% { transform: translate(6px, -3px); }
+            60% { transform: translate(-4px, -2px); }
+            80% { transform: translate(4px, 2px); }
+        }
+
+        canvas#gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* =========================================
+           OVERLAYS DE JOGO (COMBO, SEQUÊNCIA, TEMPO)
+           ========================================= */
+        .game-ui-overlay {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .game-ui-overlay.hidden {
+            display: none;
+        }
+
+        .exercise-banner {
+            background: rgba(15, 12, 41, 0.9);
+            border: 2px solid var(--neon-yellow);
+            border-radius: 8px;
+            padding: 6px 14px;
+            text-align: center;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.6);
+        }
+
+        .exercise-name {
+            color: var(--neon-yellow);
+            font-size: 12px;
+            text-shadow: 2px 2px 0 #000;
+            margin-bottom: 4px;
+        }
+
+        /* Barra de Tempo do Exercício */
+        .timer-bar-wrap {
+            width: 240px;
+            max-width: 75vw;
+            height: 12px;
+            background: #221b47;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+            transition: width 0.05s linear;
+        }
+
+        .timer-bar-fill.warning {
+            background: linear-gradient(90deg, var(--neon-yellow), #ff8800);
+        }
+
+        .timer-bar-fill.danger {
+            background: var(--neon-red);
+        }
+
+        /* Sequência de Teclas Arcade */
+        .key-sequence {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .seq-key {
+            min-width: 38px;
+            height: 38px;
+            padding: 0 8px;
+            background: #221c4a;
+            border: 3px solid #7d70c9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: #fff;
+            box-shadow: 0 4px 0 #110d2b;
+            transition: transform 0.1s, background 0.1s, border-color 0.1s;
+        }
+
+        .seq-key.active {
+            border-color: var(--neon-yellow);
+            background: #3d2e82;
+            transform: scale(1.12);
+            box-shadow: 0 0 12px rgba(255, 230, 0, 0.7), 0 4px 0 #110d2b;
+        }
+
+        .seq-key.done {
+            background: #137a22;
+            border-color: var(--neon-green);
+            color: #d8ffdc;
+            transform: scale(0.95);
+        }
+
+        .seq-key.error {
+            background: #a81313;
+            border-color: var(--neon-red);
+            animation: flashRed 0.25s;
+        }
+
+        @keyframes flashRed {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* Balão de Fala do Professor Shibão */
+        .speech-bubble {
+            position: absolute;
+            left: 14px;
+            bottom: 58%;
+            max-width: 44%;
+            background: #fff;
+            color: #111;
+            border: 3px solid #000;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 9px;
+            line-height: 1.4;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+            z-index: 9;
+            pointer-events: none;
+            transition: transform 0.15s;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 24px;
+            border-width: 10px 10px 0 0;
+            border-style: solid;
+            border-color: #fff transparent transparent transparent;
+        }
+
+        .speech-bubble.hidden {
+            display: none;
+        }
+
+        /* =========================================
+           ECRÃS MODAIS (INÍCIO, PAUSA, NÍVEL, GAME OVER)
+           ========================================= */
+        .modal-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(12, 9, 32, 0.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            z-index: 20;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .modal-screen.hidden {
+            display: none;
+        }
+
+        .title-logo {
+            font-size: clamp(18px, 4vw, 30px);
+            color: var(--neon-yellow);
+            text-shadow: 4px 4px 0 var(--neon-pink), -2px -2px 0 var(--neon-cyan);
+            letter-spacing: 2px;
+            margin: 0;
+            animation: pulseTitle 1.5s infinite alternate;
+        }
+
+        @keyframes pulseTitle {
+            from { transform: scale(1); }
+            to { transform: scale(1.04); }
+        }
+
+        .subtitle {
+            font-size: 9px;
+            color: var(--neon-cyan);
+            line-height: 1.6;
+            max-width: 520px;
+            margin: 0;
+        }
+
+        /* Retrato Pixel Art do Professor Shibão no Menu */
+        .start-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .shibao-portrait-canvas {
+            width: 68px;
+            height: 68px;
+            image-rendering: pixelated;
+            background: #120e29;
+            border: 3px solid var(--neon-yellow);
+            border-radius: 10px;
+            box-shadow: 0 0 12px rgba(255, 230, 0, 0.4);
+        }
+
+        /* Seletor de Personagens */
+        .char-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 4px 0;
+        }
+
+        .char-card {
+            background: #1f1947;
+            border: 3px solid #53469c;
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            width: 140px;
+            transition: transform 0.15s, border-color 0.15s, background 0.15s;
+        }
+
+        .char-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--neon-cyan);
+        }
+
+        .char-card.selected {
+            border-color: var(--neon-yellow);
+            background: #302570;
+            box-shadow: 0 0 14px rgba(255, 230, 0, 0.45);
+        }
+
+        .char-preview-canvas {
+            width: 56px;
+            height: 56px;
+            image-rendering: pixelated;
+            background: #120e29;
+            border-radius: 6px;
+            border: 2px solid #3c3178;
+        }
+
+        .char-name {
+            font-size: 9px;
+            color: #fff;
+        }
+
+        .char-desc {
+            font-size: 7px;
+            color: #b8b0e6;
+            line-height: 1.4;
+        }
+
+        /* Botões Principais Arcade */
+        .arcade-btn {
+            background: linear-gradient(180deg, #ff3b93 0%, #c91463 100%);
+            color: #fff;
+            border: 3px solid #fff;
+            border-radius: 10px;
+            padding: 12px 22px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #7a0939, 0 0 18px rgba(255, 42, 133, 0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #7a0939;
+        }
+
+        .arcade-btn.cyan {
+            background: linear-gradient(180deg, #00e5ff 0%, #0095b3 100%);
+            color: #091326;
+            box-shadow: 0 6px 0 #005163, 0 0 18px rgba(0, 243, 255, 0.4);
+        }
+
+        .controls-hint {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px dashed var(--border-pixel);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 8px;
+            line-height: 1.7;
+            color: #d7d2ff;
+            max-width: 560px;
+        }
+
+        .stats-box {
+            background: #181338;
+            border: 3px solid var(--neon-cyan);
+            border-radius: 10px;
+            padding: 14px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 260px;
+            font-size: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .rank-badge {
+            background: var(--neon-yellow);
+            color: #111;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 0 #b39200;
+        }
+
+        /* =========================================
+           CONTROLOS TÁTEIS / ARCADE NO FUNDO
+           ========================================= */
+        .arcade-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 6px 10px;
+            background: #120e29;
+            border: 3px solid var(--border-pixel);
+            border-radius: 12px;
+            flex-wrap: wrap;
+        }
+
+        .dpad-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .ctrl-btn {
+            width: 54px;
+            height: 50px;
+            background: linear-gradient(180deg, #3c3278 0%, #241c54 100%);
+            color: #fff;
+            border: 3px solid var(--neon-cyan);
+            border-radius: 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 0 #100c2b;
+            transition: transform 0.06s, box-shadow 0.06s, background 0.1s;
+        }
+
+        .ctrl-btn:active, .ctrl-btn.pressed {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #100c2b;
+            background: var(--neon-cyan);
+            color: #0f0c29;
+        }
+
+        .ctrl-btn.space-btn {
+            width: auto;
+            min-width: 140px;
+            padding: 0 16px;
+            font-size: 11px;
+            border-color: var(--neon-yellow);
+            background: linear-gradient(180deg, #e6a800 0%, #b36b00 100%);
+            color: #fff;
+            box-shadow: 0 5px 0 #593300;
+        }
+
+        .ctrl-btn.space-btn:active, .ctrl-btn.space-btn.pressed {
+            background: var(--neon-yellow);
+            color: #111;
+            box-shadow: 0 1px 0 #593300;
+        }
+
+        /* Responsividade Mobile */
+        @media (max-width: 640px) {
+            .hud-bar { padding: 6px 8px; font-size: 8px; }
+            .hud-value { font-size: 9px; }
+            .seq-key { min-width: 30px; height: 32px; font-size: 10px; }
+            .ctrl-btn { width: 46px; height: 44px; font-size: 15px; }
+            .ctrl-btn.space-btn { min-width: 110px; font-size: 9px; }
+            .char-card { width: 100px; padding: 6px; }
+            .char-preview-canvas { width: 42px; height: 42px; }
+            .speech-bubble { font-size: 7px; padding: 6px; max-width: 52%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Efeito CRT retro -->
+    <div class="crt-overlay"></div>
+
+    <div class="arcade-wrapper">
+        <!-- HUD SUPERIOR -->
+        <header class="hud-bar">
+            <div class="hud-group">
+                <div class="hud-item">
+                    <span class="hud-label">NÍVEL</span>
+                    <span class="hud-value yellow" id="hudLevel">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">PONTOS</span>
+                    <span class="hud-value" id="hudScore">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">RECORDE</span>
+                    <span class="hud-value pink" id="hudHighScore">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">COMBO</span>
+                    <span class="hud-value green" id="hudCombo">x1</span>
+                </div>
+            </div>
+
+            <div class="hud-group">
+                <div class="hud-progress-wrap">
+                    <span class="hud-label">EM FORMA (<span id="hudProgressText">0/5</span>)</span>
+                    <div class="hud-progress-bar">
+                        <div class="hud-progress-fill" id="hudProgressFill"></div>
+                    </div>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">VIDAS</span>
+                    <div class="lives-container" id="hudLives">
+                        <span>❤️</span><span>❤️</span><span>❤️</span>
+                    </div>
+                </div>
+                <div class="hud-buttons">
+                    <button class="icon-btn" id="btnSound" title="Ligar/Desligar Som">🔊 SOM</button>
+                    <button class="icon-btn" id="btnPause" title="Pausa">⏸</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- PALCO PRINCIPAL DO GINÁSIO -->
+        <main class="stage-container" id="stageContainer">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Balão de Fala do Professor Shibão -->
+            <div class="speech-bubble hidden" id="speechBubble">
+                BORA! AGACHAMENTOS!
+            </div>
+
+            <!-- UI Ativa Durante o Jogo -->
+            <div class="game-ui-overlay hidden" id="gameUiOverlay">
+                <div class="exercise-banner">
+                    <div class="exercise-name" id="exerciseName">AGACHAMENTO</div>
+                    <div class="timer-bar-wrap">
+                        <div class="timer-bar-fill" id="timerBarFill"></div>
+                    </div>
+                </div>
+                <div class="key-sequence" id="keySequence"></div>
+            </div>
+
+            <!-- ECRÃ INICIAL -->
+            <section class="modal-screen" id="startScreen">
+                <div class="start-header">
+                    <canvas class="shibao-portrait-canvas" id="shibaoPortrait" width="32" height="32"></canvas>
+                    <h1 class="title-logo">PROFESSOR SHIBÃO</h1>
+                </div>
+                <p class="subtitle">O personal trainer mais duro do ginásio! Escolhe o teu aluno e obedece às ordens do Shibão!</p>
+
+                <div class="char-selector" id="charSelector">
+                    <!-- Cartões gerados via JS -->
+                </div>
+
+                <div class="controls-hint">
+                    🎮 <strong>CONTROLOS:</strong> Usa as <strong>SETAS (↑ ↓ ← →)</strong> ou <strong>WASD</strong> + <strong>ESPAÇO</strong><br>
+                    📱 Também podes clicar nos botões arcade lá em baixo!
+                </div>
+
+                <div style="font-size: 10px; color: var(--neon-yellow);">
+                    🏆 RECORDE ATUAL: <span id="startHighScore">0</span> PTS
+                </div>
+
+                <button class="arcade-btn" id="btnStartGame">COMEÇAR TREINO!</button>
+            </section>
+
+            <!-- ECRÃ DE NÍVEL CONCLUÍDO -->
+            <section class="modal-screen hidden" id="levelUpScreen">
+                <h2 class="title-logo" style="color: var(--neon-green);">NÍVEL CONCLUÍDO!</h2>
+                <p class="subtitle" id="levelUpQuote">"ISSO MESMO! ESTÁS A FICAR UMA MÁQUINA!"</p>
+                <div class="stats-box">
+                    <div class="stat-row">
+                        <span>BÓNUS DE NÍVEL:</span>
+                        <span style="color: var(--neon-yellow);" id="lvlBonus">+500</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>PRÓXIMO NÍVEL:</span>
+                        <span style="color: var(--neon-cyan);" id="nextLvlNum">2</span>
+                    </div>
+                </div>
+                <p class="subtitle" style="color: var(--neon-pink);">⚠️ AVISO: O próximo nível é mais rápido e com combos maiores!</p>
+                <button class="arcade-btn cyan" id="btnNextLevel">CONTINUAR TREINO!</button>
+            </section>
+
+            <!-- ECRÃ DE PAUSA -->
+            <section class="modal-screen hidden" id="pauseScreen">
+                <h2 class="title-logo">PAUSA</h2>
+                <p class="subtitle">"VÁ LÁ, BEBE ÁGUA E VOLTA JÁ!"</p>
+                <button class="arcade-btn cyan" id="btnResume">RETOMAR</button>
+                <button class="arcade-btn" id="btnQuitToMenu" style="font-size: 10px; padding: 10px 16px;">MENU INICIAL</button>
+            </section>
+
+            <!-- ECRÃ DE GAME OVER -->
+            <section class="modal-screen hidden" id="gameOverScreen">
+                <h2 class="title-logo" style="color: var(--neon-red);">FIM DE TREINO!</h2>
+                <div class="rank-badge" id="finalRank">BATATA DE SOFÁ</div>
+                <p class="subtitle" id="gameOverQuote">"NÃO DESISTAS! AMANHÃ TREINAMOS O DOBRO!"</p>
+                <div class="stats-box">
+                    <div class="stat-row">
+                        <span>PONTUAÇÃO FINAL:</span>
+                        <span style="color: var(--neon-yellow);" id="finalScore">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>NÍVEL ALCANÇADO:</span>
+                        <span style="color: var(--neon-cyan);" id="finalLevel">1</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>EXERCÍCIOS FEITOS:</span>
+                        <span style="color: var(--neon-green);" id="finalExercises">0</span>
+                    </div>
+                </div>
+                <button class="arcade-btn" id="btnRestart">TREINAR DE NOVO!</button>
+            </section>
+        </main>
+
+        <!-- CONTROLOS ARCADE TÁTEIS / RATO -->
+        <footer class="arcade-controls">
+            <div class="dpad-group">
+                <button class="ctrl-btn" data-key="LEFT" id="btnLeft" aria-label="Esquerda">←</button>
+                <button class="ctrl-btn" data-key="UP" id="btnUp" aria-label="Cima">↑</button>
+                <button class="ctrl-btn" data-key="DOWN" id="btnDown" aria-label="Baixo">↓</button>
+                <button class="ctrl-btn" data-key="RIGHT" id="btnRight" aria-label="Direita">→</button>
+            </div>
+            <button class="ctrl-btn space-btn" data-key="SPACE" id="btnSpace" aria-label="Espaço">ESPAÇO</button>
+        </footer>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. MOTOR DE ÁUDIO RETRO 8-BIT (WEB AUDIO API)
+           ===================================================================== */
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.bgmInterval = null;
+                this.bgmStep = 0;
+                // Melodia chiptune energética em loop (frequências em Hz)
+                this.melody = [
+                    261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23,
+                    440.00, 587.33, 440.00, 349.23, 329.63, 392.00, 493.88, 659.25
+                ];
+                this.bass = [
+                    130.81, 130.81, 164.81, 164.81, 146.83, 146.83, 196.00, 196.00
+                ];
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.muted) {
+                    this.stopBGM();
+                } else if (gameState.screen === 'PLAYING') {
+                    this.startBGM();
+                }
+                return this.muted;
+            }
+
+            playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {
+                    // Ignorar erros de áudio em browsers restritivos
+                }
+            }
+
+            // Apito do Professor Shibão
+            playWhistle() {
+                if (this.muted) return;
+                this.playTone(2200, 'sine', 0.12, 0.14, 2600);
+                setTimeout(() => this.playTone(2550, 'sine', 0.18, 0.14, 2100), 110);
+            }
+
+            // Tecla certa
+            playCorrect(combo = 1) {
+                const pitchBoost = Math.min(combo * 25, 300);
+                this.playTone(440 + pitchBoost, 'square', 0.09, 0.1, 660 + pitchBoost);
+            }
+
+            // Tecla errada (buzzer)
+            playError() {
+                this.playTone(140, 'sawtooth', 0.22, 0.16, 90);
+            }
+
+            // Exercício completo
+            playExerciseComplete() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'square', 0.12, 0.11), i * 65);
+                });
+            }
+
+            // Perder vida / Latido zangado
+            playLoseLife() {
+                this.playTone(300, 'sawtooth', 0.14, 0.15, 180);
+                setTimeout(() => this.playTone(200, 'sawtooth', 0.25, 0.15, 80), 140);
+            }
+
+            // Subir de nível
+            playLevelUp() {
+                const notes = [392, 523.25, 659.25, 783.99, 659.25, 1046.5];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'square', 0.15, 0.12), i * 85);
+                });
+            }
+
+            // Game Over
+            playGameOver() {
+                const notes = [392, 349.23, 329.63, 261.63];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.16), i * 200);
+                });
+            }
+
+            startBGM() {
+                if (this.muted || this.bgmInterval) return;
+                this.init();
+                this.bgmInterval = setInterval(() => {
+                    if (this.muted || gameState.screen !== 'PLAYING') return;
+                    const note = this.melody[this.bgmStep % this.melody.length];
+                    const bassNote = this.bass[Math.floor(this.bgmStep / 2) % this.bass.length];
+                    this.playTone(note, 'square', 0.11, 0.035);
+                    if (this.bgmStep % 2 === 0) {
+                        this.playTone(bassNote, 'triangle', 0.18, 0.05);
+                    }
+                    this.bgmStep++;
+                }, 175);
+            }
+
+            stopBGM() {
+                if (this.bgmInterval) {
+                    clearInterval(this.bgmInterval);
+                    this.bgmInterval = null;
+                }
+            }
+        }
+
+        const audio = new RetroAudio();
+
+        /* =====================================================================
+           2. DADOS DO JOGO (PERSONAGENS, EXERCÍCIOS, FRASES)
+           ===================================================================== */
+        const CHARACTERS = [
+            {
+                id: 'ze',
+                name: 'Zé Sofá',
+                desc: 'Adora séries e batatas fritas.',
+                skin: '#f5c29b',
+                hair: '#4a2c11',
+                shirt: '#ffcb05',
+                shorts: '#5c6b73',
+                shoes: '#ffffff',
+                style: 'messy'
+            },
+            {
+                id: 'tania',
+                name: 'Tânia Turbo',
+                desc: 'Cheia de energia néon!',
+                skin: '#e8a87c',
+                hair: '#2b193d',
+                shirt: '#ff2a85',
+                shorts: '#00d9ff',
+                shoes: '#ffe600',
+                style: 'ponytail'
+            },
+            {
+                id: 'rui',
+                name: 'Rui Preguiça',
+                desc: 'Acordou agora mesmo...',
+                skin: '#f2ccb0',
+                hair: '#1f1f1f',
+                shirt: '#39ff14',
+                shorts: '#2b2d42',
+                shoes: '#ff595e',
+                style: 'cap'
+            }
+        ];
+
+        const KEY_SYMBOLS = {
+            UP: '↑',
+            DOWN: '↓',
+            LEFT: '←',
+            RIGHT: '→',
+            SPACE: 'ESP'
+        };
+
+        const EXERCISES = [
+            { id: 'squat', name: 'AGACHAMENTOS', minLevel: 1, baseKeys: ['DOWN', 'UP', 'SPACE'] },
+            { id: 'pushup', name: 'FLEXÕES', minLevel: 1, baseKeys: ['DOWN', 'DOWN', 'UP'] },
+            { id: 'jacks', name: 'POLICHINELOS', minLevel: 1, baseKeys: ['LEFT', 'RIGHT', 'UP'] },
+            { id: 'situp', name: 'ABDOMINAIS', minLevel: 1, baseKeys: ['DOWN', 'UP', 'UP'] },
+            { id: 'jump', name: 'SALTOS ALTOS', minLevel: 1, baseKeys: ['DOWN', 'SPACE', 'UP'] },
+            { id: 'knees', name: 'CORRIDA NO LUGAR', minLevel: 2, baseKeys: ['LEFT', 'RIGHT', 'LEFT', 'RIGHT'] },
+            { id: 'weights', name: 'LEVANTAMENTO DE PESO', minLevel: 2, baseKeys: ['DOWN', 'UP', 'SPACE', 'UP'] },
+            { id: 'burpee', name: 'BURPEES', minLevel: 3, baseKeys: ['DOWN', 'LEFT', 'RIGHT', 'UP', 'SPACE'] },
+            { id: 'super', name: 'SUPER COMBO SHIBÃO!', minLevel: 4, baseKeys: ['UP', 'DOWN', 'LEFT', 'RIGHT', 'SPACE', 'UP'] }
+        ];
+
+        const PHRASES_START = [
+            "BORA! {EX}!",
+            "SEM DOR NÃO HÁ GANHO! {EX}!",
+            "FORÇA NAS PERNAS! {EX}!",
+            "ACORDA! AGORA: {EX}!",
+            "MOSTRA O QUE VALES! {EX}!"
+        ];
+
+        const PHRASES_GOOD = [
+            "ISSO MESMO!",
+            "ESPETÁCULO! CONTINUA!",
+            "ESTÁS A ARDER!",
+            "MUITO BEM, CAMPEÃO!",
+            "MAIS RÁPIDO!"
+        ];
+
+        const PHRASES_ERROR = [
+            "O QUÊ?! CONCENTRA-TE!",
+            "TECLA ERRADA! FOCO!",
+            "NÃO DESISTAS! TENTA DE NOVO!",
+            "ACORDA PARA A VIDA!"
+        ];
+
+        const PHRASES_TIMEOUT = [
+            "VÁ LÁ! LENTO DEMAIS!",
+            "TEMPO ESGOTADO! MEXE-TE!",
+            "O MEU AVÔ FAZIA MAIS RÁPIDO!"
+        ];
+
+        /* =====================================================================
+           3. ESTADO DO JOGO
+           ===================================================================== */
+        const gameState = {
+            screen: 'START', // START, PLAYING, PAUSED, LEVEL_UP, GAME_OVER
+            selectedCharIndex: 0,
+            level: 1,
+            score: 0,
+            highScore: parseInt(localStorage.getItem('profShibaoHighScore') || '0', 10),
+            combo: 0,
+            lives: 3,
+            exercisesInLevel: 0,
+            exercisesPerLevel: 5,
+            totalExercises: 0,
+
+            // Exercício atual
+            currentExercise: null,
+            sequence: [],
+            currentKeyIndex: 0,
+            timeMax: 6.0,
+            timeLeft: 6.0,
+
+            // Animação
+            frame: 0,
+            shibaoState: 'flex', // idle, command, flex, angry, happy
+            shibaoTimer: 0,
+            studentPose: 0,
+            studentExerciseAnim: 'idle',
+            particles: [],
+            floatingTexts: []
+        };
+
+        /* =====================================================================
+           4. REFERÊNCIAS DOM
+           ===================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageContainer = document.getElementById('stageContainer');
+
+        const elHudLevel = document.getElementById('hudLevel');
+        const elHudScore = document.getElementById('hudScore');
+        const elHudHighScore = document.getElementById('hudHighScore');
+        const elHudCombo = document.getElementById('hudCombo');
+        const elHudLives = document.getElementById('hudLives');
+        const elHudProgressText = document.getElementById('hudProgressText');
+        const elHudProgressFill = document.getElementById('hudProgressFill');
+
+        const elSpeechBubble = document.getElementById('speechBubble');
+        const elGameUiOverlay = document.getElementById('gameUiOverlay');
+        const elExerciseName = document.getElementById('exerciseName');
+        const elTimerBarFill = document.getElementById('timerBarFill');
+        const elKeySequence = document.getElementById('keySequence');
+
+        const startScreen = document.getElementById('startScreen');
+        const levelUpScreen = document.getElementById('levelUpScreen');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startHighScore = document.getElementById('startHighScore');
+
+        /* =====================================================================
+           5. MOTOR DE PIXEL ART NO CANVAS (RESOLUÇÃO VIRTUAL 320x180)
+           ===================================================================== */
+        const V_WIDTH = 320;
+        const V_HEIGHT = 180;
+
+        function resizeCanvas() {
+            const rect = stageContainer.getBoundingClientRect();
+            canvas.width = Math.max(320, Math.floor(rect.width));
+            canvas.height = Math.max(180, Math.floor(rect.height));
+            ctx.imageSmoothingEnabled = false;
+        }
+
+        // Desenhar retângulo em coordenadas virtuais (pixel art nítido)
+        function pxRect(x, y, w, h, color) {
+            const sx = canvas.width / V_WIDTH;
+            const sy = canvas.height / V_HEIGHT;
+            ctx.fillStyle = color;
+            ctx.fillRect(
+                Math.floor(x * sx),
+                Math.floor(y * sy),
+                Math.ceil(w * sx),
+                Math.ceil(h * sy)
+            );
+        }
+
+        // Desenhar o cenário retro do ginásio
+        function drawGymBackground() {
+            // Parede principal
+            pxRect(0, 0, V_WIDTH, 136, '#1f1842');
+            // Faixa decorativa néon na parede
+            pxRect(0, 128, V_WIDTH, 4, '#ff2a85');
+            pxRect(0, 132, V_WIDTH, 4, '#00f3ff');
+
+            // Espelho grande de ginásio no centro
+            pxRect(90, 26, 140, 88, '#2d255e');
+            pxRect(94, 30, 132, 80, '#233b6e');
+            // Reflexos diagonais subtis no espelho
+            pxRect(104, 36, 10, 68, 'rgba(0, 243, 255, 0.12)');
+            pxRect(120, 36, 4, 68, 'rgba(0, 243, 255, 0.12)');
+            pxRect(190, 36, 12, 68, 'rgba(255, 255, 255, 0.08)');
+
+            // Poster motivacional esquerdo
+            pxRect(18, 34, 48, 56, '#120e29');
+            pxRect(20, 36, 44, 52, '#3a246b');
+            pxRect(26, 46, 32, 6, '#ffe600');
+            pxRect(30, 58, 24, 4, '#ff2a85');
+            pxRect(28, 68, 28, 4, '#00f3ff');
+
+            // Suporte de halteres à direita
+            pxRect(256, 86, 48, 42, '#120e29');
+            pxRect(260, 94, 40, 4, '#4a3f8a');
+            pxRect(260, 110, 40, 4, '#4a3f8a');
+            // Halteres
+            pxRect(264, 90, 12, 6, '#8b949e');
+            pxRect(282, 90, 12, 6, '#8b949e');
+            pxRect(264, 106, 14, 6, '#ff2a85');
+            pxRect(282, 106, 14, 6, '#00f3ff');
+
+            // Chão do ginásio (madeira/borracha retro em perspetiva)
+            pxRect(0, 136, V_WIDTH, 44, '#2a224d');
+            for (let gx = 0; gx < V_WIDTH; gx += 32) {
+                pxRect(gx, 136, 2, 44, 'rgba(0, 0, 0, 0.25)');
+            }
+            pxRect(0, 156, V_WIDTH, 2, 'rgba(0, 0, 0, 0.25)');
+
+            // Tapete de treino onde fica o aluno
+            pxRect(186, 144, 82, 18, '#0095b3');
+            pxRect(189, 146, 76, 14, '#00c8eb');
+        }
+
+        // Desenhar o Professor Shibão (Personal Trainer em Pixel Art fiel à foto)
+        function drawShibao(x, y) {
+            const bounce = Math.sin(gameState.frame * 0.12) * 1.5;
+            const by = y + (gameState.shibaoState === 'angry' ? Math.sin(gameState.frame * 0.6) * 2 : bounce);
+
+            // Paleta do Professor Shibão
+            const skin = '#eab58c';
+            const skinDark = '#cf966b';
+            const hair = '#5a3b22';
+            const beard = '#472e1c';
+            const polo = '#1b1b22';
+            const poloCollar = '#2e2e3a';
+            const pants = '#14141c';
+            const watchStrap = '#e6edf3';
+            const watchFace = '#8b949e';
+
+            // Sombra no chão
+            pxRect(x + 4, y + 48, 36, 6, 'rgba(0,0,0,0.35)');
+
+            // Aura vermelha se exasperado/zangado
+            if (gameState.shibaoState === 'angry') {
+                pxRect(x - 4, by - 4, 52, 56, 'rgba(255, 49, 49, 0.22)');
+            }
+
+            // Pernas desportivas escuras
+            pxRect(x + 11, by + 32, 9, 14, pants);
+            pxRect(x + 24, by + 32, 9, 14, pants);
+            // Ténis desportivos pretos com sola branca
+            pxRect(x + 10, by + 45, 11, 4, '#22222b');
+            pxRect(x + 10, by + 48, 11, 2, '#e6edf3');
+            pxRect(x + 23, by + 45, 11, 4, '#22222b');
+            pxRect(x + 23, by + 48, 11, 2, '#e6edf3');
+
+            // Tronco atlético (Pólo preto justo de manga curta)
+            pxRect(x + 9, by + 13, 26, 20, polo);
+            // Pescoço e gola de pólo
+            pxRect(x + 18, by + 11, 8, 5, skin);
+            pxRect(x + 14, by + 12, 5, 3, poloCollar);
+            pxRect(x + 25, by + 12, 5, 3, poloCollar);
+            // Carcela/botões subtis do pólo
+            pxRect(x + 21, by + 15, 2, 5, poloCollar);
+            // Logótipo pequeno branco e amarelo no lado esquerdo do peito (direita do ecrã)
+            pxRect(x + 26, by + 18, 2, 2, '#ffe600');
+            pxRect(x + 29, by + 18, 4, 2, '#ffffff');
+
+            // Mangas curtas justas do pólo (ombros musculados)
+            pxRect(x + 4, by + 13, 6, 8, polo);
+            pxRect(x + 34, by + 13, 6, 8, polo);
+
+            // Braços e animações consoante o estado
+            if (gameState.shibaoState === 'command') {
+                // Braço esquerdo na cintura e direito a apontar para o aluno
+                pxRect(x + 3, by + 20, 6, 10, skin);
+                pxRect(x + 36, by + 16, 18, 6, skin);
+                // Smartwatch de bracelete branca no pulso direito
+                pxRect(x + 48, by + 16, 3, 6, watchStrap);
+                pxRect(x + 49, by + 17, 2, 4, watchFace);
+            } else if (gameState.shibaoState === 'happy') {
+                // Celebrar / Braços erguidos com punhos cerrados
+                pxRect(x + 1, by + 5, 6, 15, skin);
+                pxRect(x + 37, by + 5, 6, 15, skin);
+                // Smartwatch no pulso
+                pxRect(x + 37, by + 10, 6, 3, watchStrap);
+                pxRect(x + 39, by + 10, 3, 3, watchFace);
+            } else if (gameState.shibaoState === 'angry') {
+                // Exasperado (braços abertos / mãos na cabeça)
+                pxRect(x + 1, by + 18, 6, 12, skin);
+                pxRect(x + 37, by + 18, 6, 12, skin);
+                pxRect(x + 37, by + 25, 6, 3, watchStrap);
+            } else {
+                // Postura confiante de BRAÇOS CRUZADOS (idle / flex)
+                pxRect(x + 4, by + 20, 7, 8, skin);
+                pxRect(x + 33, by + 20, 7, 8, skin);
+                // Antebraços cruzados à frente do peito
+                pxRect(x + 8, by + 22, 28, 6, skin);
+                pxRect(x + 8, by + 26, 26, 2, skinDark);
+                // Smartwatch de bracelete branca bem visível no pulso
+                pxRect(x + 13, by + 22, 4, 6, watchStrap);
+                pxRect(x + 14, by + 23, 3, 4, watchFace);
+            }
+
+            // Cabeça humana atlética
+            pxRect(x + 14, by - 4, 16, 16, skin);
+            // Orelhas
+            pxRect(x + 12, by + 2, 2, 4, skinDark);
+            pxRect(x + 30, by + 2, 2, 4, skinDark);
+
+            // Cabelo castanho curto bem aparado dos lados e com entradas subtis
+            pxRect(x + 16, by - 6, 12, 3, hair);
+            pxRect(x + 14, by - 4, 3, 5, hair);
+            pxRect(x + 27, by - 4, 3, 5, hair);
+            pxRect(x + 18, by - 4, 8, 2, hair);
+
+            // Barba curta e bem cuidada (stubble castanha escura)
+            pxRect(x + 14, by + 6, 16, 6, beard);
+            pxRect(x + 15, by + 11, 14, 2, beard);
+            // Abertura da boca dentro da barba
+            pxRect(x + 17, by + 7, 10, 4, skin);
+
+            // Sobrancelhas e Olhos
+            if (gameState.shibaoState === 'angry') {
+                pxRect(x + 16, by + 1, 4, 1, '#2b1b10');
+                pxRect(x + 24, by + 1, 4, 1, '#2b1b10');
+                pxRect(x + 17, by + 2, 2, 2, '#111');
+                pxRect(x + 25, by + 2, 2, 2, '#111');
+                // Boca aberta a chamar atenção
+                pxRect(x + 19, by + 8, 6, 3, '#7a1c1c');
+            } else {
+                pxRect(x + 16, by + 1, 4, 1, hair);
+                pxRect(x + 24, by + 1, 4, 1, hair);
+                pxRect(x + 17, by + 2, 2, 2, '#111');
+                pxRect(x + 25, by + 2, 2, 2, '#111');
+                // Sorriso simpático com detalhe subtil de aparelho dentário metálico
+                pxRect(x + 18, by + 8, 8, 2, '#ffffff');
+                pxRect(x + 19, by + 8, 1, 1, '#8b949e');
+                pxRect(x + 22, by + 8, 1, 1, '#8b949e');
+                pxRect(x + 24, by + 8, 1, 1, '#8b949e');
+            }
+        }
+
+        // Desenhar retrato pixel art do Professor Shibão no Ecrã Inicial (32x32)
+        function drawShibaoPortrait() {
+            const pCanvas = document.getElementById('shibaoPortrait');
+            if (!pCanvas) return;
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.imageSmoothingEnabled = false;
+            pCtx.clearRect(0, 0, 32, 32);
+
+            const r = (x, y, w, h, c) => { pCtx.fillStyle = c; pCtx.fillRect(x, y, w, h); };
+
+            // Fundo subtil
+            r(0, 0, 32, 32, '#1a153a');
+            // Ombros e Pólo preto
+            r(4, 23, 24, 9, '#1b1b22');
+            r(10, 22, 4, 3, '#2e2e3a');
+            r(18, 22, 4, 3, '#2e2e3a');
+            // Logótipo branco e amarelo no peito
+            r(20, 26, 2, 2, '#ffe600');
+            r(23, 26, 4, 2, '#ffffff');
+            // Pescoço
+            r(13, 19, 6, 5, '#eab58c');
+            // Orelhas
+            r(8, 11, 2, 4, '#cf966b');
+            r(22, 11, 2, 4, '#cf966b');
+            // Rosto
+            r(10, 5, 12, 15, '#eab58c');
+            // Cabelo castanho curto com entradas subtis
+            r(11, 3, 10, 3, '#5a3b22');
+            r(10, 5, 2, 5, '#5a3b22');
+            r(20, 5, 2, 5, '#5a3b22');
+            r(13, 5, 6, 2, '#5a3b22');
+            // Barba curta castanha escura
+            r(10, 14, 12, 6, '#472e1c');
+            r(11, 19, 10, 2, '#472e1c');
+            // Sobrancelhas e olhos
+            r(11, 9, 4, 1, '#472e1c');
+            r(17, 9, 4, 1, '#472e1c');
+            r(12, 10, 2, 2, '#111');
+            r(18, 10, 2, 2, '#111');
+            // Sorriso largo com aparelho metálico
+            r(12, 15, 8, 3, '#ffffff');
+            r(13, 16, 1, 1, '#8b949e');
+            r(15, 16, 2, 1, '#8b949e');
+            r(18, 16, 1, 1, '#8b949e');
+        }
+
+        // Desenhar o Aluno (com animações específicas para cada exercício!)
+        function drawStudent(x, y, charObj, exerciseId, poseIdx, level = 1) {
+            // Evolução física conforme o nível (mais largo/aura dourada nos níveis altos)
+            const buff = Math.min(level - 1, 4);
+            const torsoW = 18 + buff * 2;
+            const pose = poseIdx % 2;
+
+            // Aura de poder a partir do nível 3
+            if (level >= 3) {
+                const auraAlpha = 0.15 + Math.sin(gameState.frame * 0.2) * 0.1;
+                pxRect(x - 6, y - 8, 44, 62, `rgba(255, 230, 0, ${auraAlpha})`);
+            }
+
+            // Sombra
+            pxRect(x + 4, y + 48, 28, 6, 'rgba(0,0,0,0.35)');
+
+            // Animações por tipo de exercício
+            if (exerciseId === 'pushup' || (exerciseId === 'burpee' && poseIdx % 3 === 1)) {
+                // FLEXÕES (horizontal no tapete)
+                const dy = pose === 0 ? 36 : 42;
+                // Corpo horizontal
+                pxRect(x - 8, y + dy, 24, 10, charObj.shirt);
+                pxRect(x + 16, y + dy + 2, 16, 8, charObj.shorts);
+                pxRect(x + 32, y + dy + 4, 6, 6, charObj.shoes);
+                // Cabeça
+                pxRect(x - 18, y + dy - 4, 12, 12, charObj.skin);
+                pxRect(x - 18, y + dy - 6, 12, 4, charObj.hair);
+                // Braços a apoiar no chão
+                pxRect(x - 6, y + dy + 8, 5, 48 - dy, charObj.skin);
+                return;
+            }
+
+            if (exerciseId === 'situp') {
+                // ABDOMINAIS
+                if (pose === 0) {
+                    // Deitado
+                    pxRect(x - 10, y + 40, 22, 9, charObj.shirt);
+                    pxRect(x + 12, y + 36, 14, 12, charObj.shorts);
+                    pxRect(x + 24, y + 42, 8, 7, charObj.shoes);
+                    pxRect(x - 20, y + 38, 12, 11, charObj.skin);
+                    pxRect(x - 20, y + 36, 12, 4, charObj.hair);
+                } else {
+                    // Levantado (crunch)
+                    pxRect(x + 2, y + 24, 14, 18, charObj.shirt);
+                    pxRect(x + 12, y + 36, 14, 12, charObj.shorts);
+                    pxRect(x + 24, y + 42, 8, 7, charObj.shoes);
+                    pxRect(x + 4, y + 12, 12, 12, charObj.skin);
+                    pxRect(x + 4, y + 10, 12, 4, charObj.hair);
+                }
+                return;
+            }
+
+            // Exercícios verticais (Agachamento, Polichinelos, Saltos, Corrida, Pesos, Super)
+            let offsetY = 0;
+            let legsSpread = 0;
+            let armsUp = false;
+            let kneeLift = 0;
+            let hasBarbell = (exerciseId === 'weights');
+
+            if (exerciseId === 'squat') {
+                offsetY = pose === 0 ? 10 : 0;
+                legsSpread = pose === 0 ? 4 : 0;
+            } else if (exerciseId === 'jacks') {
+                armsUp = (pose === 1);
+                legsSpread = (pose === 1) ? 6 : 0;
+                offsetY = (pose === 1) ? -4 : 0;
+            } else if (exerciseId === 'jump' || (exerciseId === 'burpee' && poseIdx % 3 === 2)) {
+                offsetY = (pose === 1) ? -18 : 4;
+                armsUp = (pose === 1);
+            } else if (exerciseId === 'knees') {
+                kneeLift = (pose === 0) ? 1 : 2;
+                offsetY = -2;
+            } else if (exerciseId === 'weights') {
+                offsetY = (pose === 0) ? 6 : -2;
+                armsUp = (pose === 1);
+            } else if (exerciseId === 'super') {
+                offsetY = (pose === 1) ? -12 : 4;
+                armsUp = (pose === 1);
+                legsSpread = (pose === 1) ? 5 : 0;
+            } else {
+                // Idle no menu / repouso
+                offsetY = Math.sin(gameState.frame * 0.12) * 1.5;
+            }
+
+            const cx = x + 16;
+            const by = y + offsetY;
+
+            // Pernas
+            if (kneeLift === 1) {
+                pxRect(cx - 8, by + 26, 7, 10, charObj.shorts);
+                pxRect(cx + 2, by + 32, 7, 14, charObj.shorts);
+                pxRect(cx + 2, by + 44, 8, 5, charObj.shoes);
+            } else if (kneeLift === 2) {
+                pxRect(cx - 8, by + 32, 7, 14, charObj.shorts);
+                pxRect(cx - 9, by + 44, 8, 5, charObj.shoes);
+                pxRect(cx + 2, by + 26, 7, 10, charObj.shorts);
+            } else {
+                pxRect(cx - 8 - legsSpread, by + 32, 7, 14 - Math.max(0, offsetY * 0.4), charObj.shorts);
+                pxRect(cx + 2 + legsSpread, by + 32, 7, 14 - Math.max(0, offsetY * 0.4), charObj.shorts);
+                pxRect(cx - 9 - legsSpread, by + 44 - Math.max(0, offsetY * 0.3), 8, 5, charObj.shoes);
+                pxRect(cx + 2 + legsSpread, by + 44 - Math.max(0, offsetY * 0.3), 8, 5, charObj.shoes);
+            }
+
+            // Tronco
+            pxRect(cx - torsoW / 2, by + 14, torsoW, 18, charObj.shirt);
+
+            // Braços
+            if (armsUp) {
+                pxRect(cx - torsoW / 2 - 5, by + 2, 5, 14, charObj.skin);
+                pxRect(cx + torsoW / 2, by + 2, 5, 14, charObj.skin);
+            } else {
+                pxRect(cx - torsoW / 2 - 5, by + 16, 5, 13, charObj.skin);
+                pxRect(cx + torsoW / 2, by + 16, 5, 13, charObj.skin);
+            }
+
+            // Cabeça
+            pxRect(cx - 7, by, 14, 14, charObj.skin);
+            // Cabelo / Acessório
+            if (charObj.style === 'cap') {
+                pxRect(cx - 8, by - 3, 16, 5, '#ff2a85');
+                pxRect(cx + 6, by - 1, 5, 3, '#ff2a85'); // pala para trás
+            } else if (charObj.style === 'ponytail') {
+                pxRect(cx - 8, by - 3, 16, 5, charObj.hair);
+                pxRect(cx + 7, by + 1, 5, 9, charObj.hair); // rabo de cavalo
+                pxRect(cx - 7, by + 1, 14, 2, '#00f3ff'); // fita
+            } else {
+                pxRect(cx - 8, by - 3, 16, 5, charObj.hair);
+                pxRect(cx - 8, by + 1, 3, 4, charObj.hair);
+            }
+
+            // Olhos (a olhar para o Shibão à esquerda)
+            pxRect(cx - 5, by + 5, 2, 3, '#111');
+            pxRect(cx + 1, by + 5, 2, 3, '#111');
+            // Boca de esforço
+            pxRect(cx - 3, by + 10, 4, 2, '#111');
+
+            // Barra de Pesos (se for exercício de pesos)
+            if (hasBarbell) {
+                const barY = armsUp ? by - 2 : by + 26;
+                pxRect(cx - 24, barY, 48, 3, '#cccccc');
+                pxRect(cx - 26, barY - 5, 6, 13, '#111');
+                pxRect(cx + 20, barY - 5, 6, 13, '#111');
+            }
+        }
+
+        // Partículas de suor e estrelas
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                gameState.particles.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 3.5,
+                    vy: -Math.random() * 3 - 1,
+                    color,
+                    life: 25 + Math.random() * 15,
+                    size: 2 + Math.random() * 2
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#ffe600') {
+            gameState.floatingTexts.push({ x, y, text, color, life: 45 });
+        }
+
+        function updateAndDrawEffects() {
+            // Partículas
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const p = gameState.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12;
+                p.life--;
+                pxRect(p.x, p.y, p.size, p.size, p.color);
+                if (p.life <= 0) gameState.particles.splice(i, 1);
+            }
+
+            // Textos flutuantes
+            const sx = canvas.width / V_WIDTH;
+            const sy = canvas.height / V_HEIGHT;
+            ctx.font = `bold ${Math.max(10, Math.floor(8 * sx))}px "Press Start 2P", monospace`;
+            ctx.textAlign = 'center';
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = gameState.floatingTexts[i];
+                ft.y -= 0.6;
+                ft.life--;
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x * sx + 2, ft.y * sy + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x * sx, ft.y * sy);
+                if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+            }
+        }
+
+        /* =====================================================================
+           6. LÓGICA DO JOGO
+           ===================================================================== */
+        function buildCharacterSelector() {
+            const container = document.getElementById('charSelector');
+            container.innerHTML = '';
+            CHARACTERS.forEach((ch, idx) => {
+                const card = document.createElement('div');
+                card.className = 'char-card' + (idx === gameState.selectedCharIndex ? ' selected' : '');
+                card.innerHTML = `
+                    <canvas class="char-preview-canvas" width="48" height="48" id="preview_${ch.id}"></canvas>
+                    <div class="char-name">${ch.name}</div>
+                    <div class="char-desc">${ch.desc}</div>
+                `;
+                card.addEventListener('click', () => {
+                    gameState.selectedCharIndex = idx;
+                    audio.playCorrect(1);
+                    buildCharacterSelector();
+                });
+                container.appendChild(card);
+
+                // Desenhar mini-preview do aluno
+                const pCanvas = card.querySelector('canvas');
+                const pCtx = pCanvas.getContext('2d');
+                pCtx.imageSmoothingEnabled = false;
+                // Cabeça
+                pCtx.fillStyle = ch.skin; pCtx.fillRect(16, 10, 16, 16);
+                // Cabelo/Boné
+                pCtx.fillStyle = ch.style === 'cap' ? '#ff2a85' : ch.hair;
+                pCtx.fillRect(15, 7, 18, 5);
+                // Olhos
+                pCtx.fillStyle = '#111'; pCtx.fillRect(19, 16, 3, 3); pCtx.fillRect(26, 16, 3, 3);
+                // Camisola
+                pCtx.fillStyle = ch.shirt; pCtx.fillRect(13, 26, 22, 16);
+                // Braços
+                pCtx.fillStyle = ch.skin; pCtx.fillRect(9, 27, 4, 12); pCtx.fillRect(35, 27, 4, 12);
+            });
+        }
+
+        function updateHUD() {
+            elHudLevel.textContent = gameState.level;
+            elHudScore.textContent = gameState.score;
+            elHudHighScore.textContent = gameState.highScore;
+            elHudCombo.textContent = 'x' + Math.max(1, gameState.combo);
+            elHudProgressText.textContent = `${gameState.exercisesInLevel}/${gameState.exercisesPerLevel}`;
+            const pct = (gameState.exercisesInLevel / gameState.exercisesPerLevel) * 100;
+            elHudProgressFill.style.width = `${pct}%`;
+
+            // Vidas
+            elHudLives.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const span = document.createElement('span');
+                span.textContent = '❤️';
+                if (i >= gameState.lives) span.className = 'heart-lost';
+                elHudLives.appendChild(span);
+            }
+        }
+
+        function setSpeech(text) {
+            elSpeechBubble.textContent = text;
+            elSpeechBubble.classList.remove('hidden');
+        }
+
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generateNextExercise() {
+            // Filtrar exercícios disponíveis para o nível atual
+            const available = EXERCISES.filter(e => e.minLevel <= gameState.level);
+            const ex = pickRandom(available);
+            gameState.currentExercise = ex;
+            gameState.studentExerciseAnim = ex.id;
+            gameState.studentPose = 0;
+
+            // Calcular tamanho da sequência consoante o nível (3 no Nvl 1 -> até 8 nos níveis altos)
+            const targetLen = Math.min(3 + Math.floor((gameState.level - 1) * 0.9) + (Math.random() > 0.6 ? 1 : 0), 8);
+            const allKeys = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'SPACE'];
+            const seq = [...ex.baseKeys];
+
+            while (seq.length < targetLen) {
+                seq.push(pickRandom(allKeys));
+            }
+            if (seq.length > targetLen) {
+                seq.length = targetLen;
+            }
+
+            gameState.sequence = seq;
+            gameState.currentKeyIndex = 0;
+
+            // Tempo fica mais curto a cada nível
+            const baseTime = Math.max(2.6, 6.2 - (gameState.level - 1) * 0.45);
+            gameState.timeMax = baseTime + (seq.length * 0.25);
+            gameState.timeLeft = gameState.timeMax;
+
+            // Atualizar UI e Shibão
+            elExerciseName.textContent = ex.name;
+            renderKeySequence();
+            const phrase = pickRandom(PHRASES_START).replace('{EX}', ex.name);
+            setSpeech(phrase);
+            gameState.shibaoState = 'command';
+            gameState.shibaoTimer = 45;
+            audio.playWhistle();
+        }
+
+        function renderKeySequence(errorIndex = -1) {
+            elKeySequence.innerHTML = '';
+            gameState.sequence.forEach((k, idx) => {
+                const div = document.createElement('div');
+                div.className = 'seq-key';
+                div.textContent = KEY_SYMBOLS[k];
+                if (idx < gameState.currentKeyIndex) {
+                    div.classList.add('done');
+                } else if (idx === gameState.currentKeyIndex) {
+                    div.classList.add('active');
+                    if (idx === errorIndex) div.classList.add('error');
+                }
+                elKeySequence.appendChild(div);
+            });
+        }
+
+        function handleInput(keyAction) {
+            if (gameState.screen !== 'PLAYING') return;
+
+            const expected = gameState.sequence[gameState.currentKeyIndex];
+            if (keyAction === expected) {
+                // TECLA CERTA!
+                gameState.currentKeyIndex++;
+                gameState.combo++;
+                gameState.studentPose++;
+                audio.playCorrect(gameState.combo);
+
+                // Partículas de suor/energia no aluno
+                spawnParticles(225, 110, '#00f3ff', 6);
+                const pts = 25 * Math.min(gameState.combo, 10);
+                gameState.score += pts;
+                spawnFloatingText(225, 95, `+${pts}`, '#39ff14');
+
+                if (gameState.currentKeyIndex >= gameState.sequence.length) {
+                    completeExercise();
+                } else {
+                    renderKeySequence();
+                    updateHUD();
+                }
+            } else {
+                // TECLA ERRADA!
+                gameState.combo = 0;
+                gameState.timeLeft = Math.max(0.2, gameState.timeLeft - 0.65);
+                audio.playError();
+                renderKeySequence(gameState.currentKeyIndex);
+                setSpeech(pickRandom(PHRASES_ERROR));
+                gameState.shibaoState = 'angry';
+                gameState.shibaoTimer = 35;
+
+                // Efeito de tremor no ecrã
+                stageContainer.classList.remove('shake');
+                void stageContainer.offsetWidth;
+                stageContainer.classList.add('shake');
+                updateHUD();
+            }
+        }
+
+        function completeExercise() {
+            gameState.exercisesInLevel++;
+            gameState.totalExercises++;
+            const bonus = 100 * gameState.level;
+            gameState.score += bonus;
+
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('profShibaoHighScore', String(gameState.highScore));
+            }
+
+            audio.playExerciseComplete();
+            spawnParticles(225, 100, '#ffe600', 14);
+            spawnFloatingText(225, 80, `BOA! +${bonus}`, '#ffe600');
+            setSpeech(pickRandom(PHRASES_GOOD));
+            gameState.shibaoState = 'happy';
+            gameState.shibaoTimer = 45;
+            updateHUD();
+
+            if (gameState.exercisesInLevel >= gameState.exercisesPerLevel) {
+                triggerLevelUp();
+            } else {
+                generateNextExercise();
+            }
+        }
+
+        function triggerLevelUp() {
+            gameState.screen = 'LEVEL_UP';
+            audio.stopBGM();
+            audio.playLevelUp();
+
+            const lvlBonus = gameState.level * 250;
+            gameState.score += lvlBonus;
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('profShibaoHighScore', String(gameState.highScore));
+            }
+
+            document.getElementById('lvlBonus').textContent = `+${lvlBonus} PTS`;
+            document.getElementById('nextLvlNum').textContent = gameState.level + 1;
+            elGameUiOverlay.classList.add('hidden');
+            elSpeechBubble.classList.add('hidden');
+            levelUpScreen.classList.remove('hidden');
+            updateHUD();
+        }
+
+        function startNextLevel() {
+            gameState.level++;
+            gameState.exercisesInLevel = 0;
+            gameState.screen = 'PLAYING';
+            levelUpScreen.classList.add('hidden');
+            elGameUiOverlay.classList.remove('hidden');
+            updateHUD();
+            generateNextExercise();
+            audio.startBGM();
+        }
+
+        function handleTimeOut() {
+            gameState.lives--;
+            gameState.combo = 0;
+            audio.playLoseLife();
+            setSpeech(pickRandom(PHRASES_TIMEOUT));
+            gameState.shibaoState = 'angry';
+            gameState.shibaoTimer = 50;
+
+            stageContainer.classList.remove('shake');
+            void stageContainer.offsetWidth;
+            stageContainer.classList.add('shake');
+            updateHUD();
+
+            if (gameState.lives <= 0) {
+                triggerGameOver();
+            } else {
+                generateNextExercise();
+            }
+        }
+
+        function getRank(score) {
+            if (score < 600) return { title: 'BATATA DE SOFÁ 🥔', quote: '"PRECISAS DE SAIR DO SOFÁ! TENTA OUTRA VEZ!"' };
+            if (score < 1800) return { title: 'PRINCIPIANTE 🏃', quote: '"JÁ COMEÇAS A SUAR! NÃO PARES AGORA!"' };
+            if (score < 3800) return { title: 'ATLETA DE BAIRRO 💪', quote: '"MUITO BOM! O GINÁSIO JÁ TE RESPEITA!"' };
+            if (score < 7000) return { title: 'MÁQUINA DE GINÁSIO 🔥', quote: '"IMPRESSIONANTE! ESTÁS EM GRANDE FORMA!"' };
+            return { title: 'LENDA DO SHIBÃO 🏆', quote: '"INCRÍVEL! ÉS O ORGULHO DO PROFESSOR SHIBÃO!"' };
+        }
+
+        function triggerGameOver() {
+            gameState.screen = 'GAME_OVER';
+            audio.stopBGM();
+            audio.playGameOver();
+
+            const rank = getRank(gameState.score);
+            document.getElementById('finalRank').textContent = rank.title;
+            document.getElementById('gameOverQuote').textContent = rank.quote;
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalLevel').textContent = gameState.level;
+            document.getElementById('finalExercises').textContent = gameState.totalExercises;
+
+            elGameUiOverlay.classList.add('hidden');
+            elSpeechBubble.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function startNewGame() {
+            audio.init();
+            gameState.level = 1;
+            gameState.score = 0;
+            gameState.combo = 0;
+            gameState.lives = 3;
+            gameState.exercisesInLevel = 0;
+            gameState.totalExercises = 0;
+            gameState.particles = [];
+            gameState.floatingTexts = [];
+            gameState.screen = 'PLAYING';
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            levelUpScreen.classList.add('hidden');
+            elGameUiOverlay.classList.remove('hidden');
+
+            updateHUD();
+            generateNextExercise();
+            audio.startBGM();
+        }
+
+        /* =====================================================================
+           7. LOOP PRINCIPAL DE ANIMAÇÃO (60 FPS)
+           ===================================================================== */
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.1) || 0.016;
+            lastTime = timestamp;
+            gameState.frame++;
+
+            // Atualizar temporizador se estiver a jogar
+            if (gameState.screen === 'PLAYING') {
+                gameState.timeLeft -= dt;
+                const pct = Math.max(0, (gameState.timeLeft / gameState.timeMax) * 100);
+                elTimerBarFill.style.width = `${pct}%`;
+
+                elTimerBarFill.classList.remove('warning', 'danger');
+                if (pct < 28) elTimerBarFill.classList.add('danger');
+                else if (pct < 55) elTimerBarFill.classList.add('warning');
+
+                if (gameState.timeLeft <= 0) {
+                    handleTimeOut();
+                }
+
+                if (gameState.shibaoTimer > 0) {
+                    gameState.shibaoTimer--;
+                    if (gameState.shibaoTimer === 0) gameState.shibaoState = 'idle';
+                }
+            } else if (gameState.screen === 'START') {
+                gameState.shibaoState = 'flex';
+            }
+
+            // Desenhar cena
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGymBackground();
+            drawShibao(44, 102);
+
+            const activeChar = CHARACTERS[gameState.selectedCharIndex];
+            const exAnim = gameState.screen === 'PLAYING' ? gameState.studentExerciseAnim : 'idle';
+            drawStudent(210, 102, activeChar, exAnim, gameState.studentPose, gameState.level);
+
+            updateAndDrawEffects();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /* =====================================================================
+           8. EVENTOS DE TECLADO, RATO E TOQUE
+           ===================================================================== */
+        const KEY_MAP = {
+            ArrowUp: 'UP', KeyW: 'UP',
+            ArrowDown: 'DOWN', KeyS: 'DOWN',
+            ArrowLeft: 'LEFT', KeyA: 'LEFT',
+            ArrowRight: 'RIGHT', KeyD: 'RIGHT',
+            Space: 'SPACE'
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault(); // Evitar scroll da página
+            }
+            if (e.code === 'Escape' || e.code === 'KeyP') {
+                togglePause();
+                return;
+            }
+            const action = KEY_MAP[e.code];
+            if (action) {
+                highlightArcadeBtn(action, true);
+                handleInput(action);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const action = KEY_MAP[e.code];
+            if (action) highlightArcadeBtn(action, false);
+        });
+
+        function highlightArcadeBtn(action, isPressed) {
+            const btn = document.querySelector(`.ctrl-btn[data-key="${action}"]`);
+            if (btn) btn.classList.toggle('pressed', isPressed);
+        }
+
+        // Controlos táteis / clicáveis no fundo
+        document.querySelectorAll('.ctrl-btn').forEach(btn => {
+            const action = btn.getAttribute('data-key');
+            const trigger = (e) => {
+                e.preventDefault();
+                handleInput(action);
+            };
+            btn.addEventListener('pointerdown', trigger);
+        });
+
+        function togglePause() {
+            if (gameState.screen === 'PLAYING') {
+                gameState.screen = 'PAUSED';
+                audio.stopBGM();
+                pauseScreen.classList.remove('hidden');
+            } else if (gameState.screen === 'PAUSED') {
+                gameState.screen = 'PLAYING';
+                pauseScreen.classList.add('hidden');
+                audio.startBGM();
+            }
+        }
+
+        // Botões da Interface
+        document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+        document.getElementById('btnNextLevel').addEventListener('click', startNextLevel);
+        document.getElementById('btnRestart').addEventListener('click', startNewGame);
+        document.getElementById('btnResume').addEventListener('click', togglePause);
+        document.getElementById('btnPause').addEventListener('click', togglePause);
+
+        document.getElementById('btnQuitToMenu').addEventListener('click', () => {
+            gameState.screen = 'START';
+            audio.stopBGM();
+            pauseScreen.classList.add('hidden');
+            elGameUiOverlay.classList.add('hidden');
+            elSpeechBubble.classList.add('hidden');
+            startHighScore.textContent = gameState.highScore;
+            startScreen.classList.remove('hidden');
+        });
+
+        document.getElementById('btnSound').addEventListener('click', (e) => {
+            const isMuted = audio.toggleMute();
+            e.target.textContent = isMuted ? '🔇 MUDO' : '🔊 SOM';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /* =====================================================================
+           9. INICIALIZAÇÃO
+           ===================================================================== */
+        window.onload = function () {
+            resizeCanvas();
+            drawShibaoPortrait();
+            buildCharacterSelector();
+            startHighScore.textContent = gameState.highScore;
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

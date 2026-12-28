@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quem quer ser milionário - Germany Edition</title>
+  <!-- Retro Arcade Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-dark: #060914;
+      --panel-bg: #0c1430;
+      --panel-border: #3b82f6;
+      --gold: #ffce00;
+      --red: #dd0000;
+      --black: #111111;
+      --neon-blue: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.25) 0%, rgba(6, 9, 20, 0.96) 65%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      color: #f8fafc;
+      font-family: 'Press Start 2P', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: none;
+    }
+
+    /* Subtle CRT Scanline Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.16) 50%
+      );
+      background-size: 100% 4px;
+    }
+
+    /* German Flag Stripe */
+    .german-stripe {
+      height: 8px;
+      width: 100%;
+      background: linear-gradient(
+        to right,
+        #000000 0%,
+        #000000 33.33%,
+        #dd0000 33.33%,
+        #dd0000 66.66%,
+        #ffce00 66.66%,
+        #ffce00 100%
+      );
+      box-shadow: 0 2px 10px rgba(255, 206, 0, 0.25);
+    }
+
+    /* Retro Pixel Panel */
+    .pixel-panel {
+      background: linear-gradient(180deg, #101c44 0%, #080f28 100%);
+      border: 4px solid #3b82f6;
+      box-shadow:
+        0 0 0 3px #050814,
+        0 0 0 6px #ffce00,
+        0 10px 25px rgba(0, 0, 0, 0.65);
+      border-radius: 10px;
+    }
+
+    .pixel-panel-gold {
+      background: linear-gradient(180deg, #131f4a 0%, #09102b 100%);
+      border: 4px solid #ffce00;
+      box-shadow:
+        0 0 0 3px #050814,
+        0 0 18px rgba(255, 206, 0, 0.35);
+      border-radius: 10px;
+    }
+
+    /* Arcade Buttons */
+    .arcade-btn {
+      font-family: 'Press Start 2P', monospace;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      border-radius: 8px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.75);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .arcade-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.75);
+    }
+
+    .arcade-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.75);
+    }
+
+    .arcade-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.7);
+    }
+
+    /* Answer Option Buttons */
+    .answer-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: linear-gradient(180deg, #172554 0%, #0c1638 100%);
+      border: 3px solid #38bdf8;
+      color: #f8fafc;
+      border-radius: 10px;
+      box-shadow: 0 4px 0 #040712;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+      border-color: #ffce00;
+      transform: translateY(-2px);
+    }
+
+    .answer-btn.selected {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      animation: pulseGold 0.9s infinite alternate;
+    }
+
+    .answer-btn.correct {
+      background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+      border-color: #86efac;
+      color: #ffffff;
+      animation: flashSuccess 0.35s 3;
+    }
+
+    .answer-btn.wrong {
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      border-color: #fca5a5;
+      color: #ffffff;
+    }
+
+    .answer-btn.eliminated {
+      opacity: 0.18;
+      pointer-events: none;
+      border-color: #334155;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 4px solid #0f172a;
+      border-radius: 10px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      left: -14px;
+      top: 22px;
+      border-width: 10px 14px 10px 0;
+      border-style: solid;
+      border-color: transparent #0f172a transparent transparent;
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: -8px;
+      top: 25px;
+      border-width: 7px 10px 7px 0;
+      border-style: solid;
+      border-color: transparent #f8fafc transparent transparent;
+    }
+
+    @media (max-width: 640px) {
+      .speech-bubble::before,
+      .speech-bubble::after {
+        display: none;
+      }
+    }
+
+    /* Host Portrait Frame */
+    .host-stage {
+      position: relative;
+      width: 132px;
+      height: 156px;
+      background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #090e24 85%);
+      border: 4px solid #ffce00;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7), 0 4px 0 #000;
+      flex-shrink: 0;
+    }
+
+    .host-photo-frame {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 66px;
+      height: 70px;
+      border-radius: 50%;
+      border: 3px solid #ffce00;
+      box-shadow: 0 0 0 2px #000, 0 4px 8px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      background: #1e293b;
+      z-index: 3;
+      display: none;
+    }
+
+    .host-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: auto;
+    }
+
+    /* Animations */
+    @keyframes pulseGold {
+      from { box-shadow: 0 0 6px rgba(255, 206, 0, 0.4); }
+      to { box-shadow: 0 0 20px rgba(255, 206, 0, 0.95); }
+    }
+
+    @keyframes flashSuccess {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.45); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar for Prize Ladder on small heights */
+    .ladder-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .ladder-scroll::-webkit-scrollbar-track {
+      background: #060914;
+    }
+    .ladder-scroll::-webkit-scrollbar-thumb {
+      background: #3b82f6;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+  <!-- Subtle CRT Scanlines -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Top German Flag Accent -->
+  <div class="german-stripe"></div>
+
+  <!-- Hidden File Input for Host Photo Upload -->
+  <input
+    type="file"
+    id="hostPhotoInput"
+    accept="image/*"
+    class="hidden"
+    aria-label="Carregar foto do apresentador"
+  />
+
+  <!-- ==================== TITLE SCREEN ==================== -->
+  <main id="titleScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="pixel-panel max-w-3xl w-full p-5 sm:p-8 text-center relative">
+      <!-- Sound Toggle Top Right -->
+      <button
+        id="titleMuteBtn"
+        class="arcade-btn bg-slate-800 text-amber-300 text-[10px] px-3 py-2 absolute top-4 right-4"
+        title="Ativar ou desativar som"
+      >
+        SOM: ON
+      </button>
+
+      <!-- Arcade Badge -->
+      <div class="inline-block bg-black border-2 border-yellow-400 px-3 py-1.5 rounded text-[9px] sm:text-[10px] text-yellow-300 mb-4 tracking-wider">
+        ★ QUIZ SHOW ARCADE 1998 ★
+      </div>
+
+      <!-- Main Title -->
+      <h1
+        class="text-lg sm:text-2xl md:text-3xl text-yellow-400 leading-snug mb-2 animate-float"
+        style="text-shadow: 4px 4px 0 #dd0000, -2px -2px 0 #000;"
+      >
+        Quem quer ser milionário - Germany Edition
+      </h1>
+      <p class="text-[10px] sm:text-xs text-sky-300 mb-6 tracking-wide">
+        DESAFIO RETRO SOBRE A ALEMANHA
+      </p>
+
+      <!-- Host Preview Card -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-5 bg-slate-950/70 border-2 border-blue-500/60 rounded-xl p-4 sm:p-5 mb-6">
+        <!-- Host Avatar (SVG + Optional Uploaded Photo) -->
+        <div class="host-stage" id="titleHostStage">
+          <!-- Uploaded Photo Container -->
+          <div class="host-photo-frame" id="titleHostPhotoFrame">
+            <img id="titleHostPhotoImg" src="" alt="Foto do apresentador" />
+          </div>
+          <!-- Pixel-Art Host + German National Team Jersey SVG -->
+          <svg
+            id="titleHostSvg"
+            viewBox="0 0 132 156"
+            class="w-full h-full block"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <!-- Studio Spotlight Glow -->
+            <circle cx="66" cy="52" r="46" fill="rgba(56,189,248,0.14)" />
+            <!-- Default Pixel Head (hidden when custom photo is uploaded) -->
+            <g class="default-host-head">
+              <!-- Hair -->
+              <rect x="44" y="14" width="44" height="12" fill="#3b2416" />
+              <rect x="40" y="20" width="52" height="10" fill="#3b2416" />
+              <!-- Face -->
+              <rect x="44" y="26" width="44" height="40" fill="#f3c69f" />
+              <!-- Ears -->
+              <rect x="38" y="38" width="6" height="12" fill="#e5b186" />
+              <rect x="88" y="38" width="6" height="12" fill="#e5b186" />
+              <!-- Eyes -->
+              <rect x="52" y="38" width="6" height="6" fill="#0f172a" />
+              <rect x="74" y="38" width="6" height="6" fill="#0f172a" />
+              <rect x="54" y="39" width="2" height="2" fill="#ffffff" />
+              <rect x="76" y="39" width="2" height="2" fill="#ffffff" />
+              <!-- Eyebrows -->
+              <rect x="50" y="33" width="10" height="3" fill="#3b2416" />
+              <rect x="72" y="33" width="10" height="3" fill="#3b2416" />
+              <!-- Smile -->
+              <rect x="56" y="54" width="20" height="4" fill="#7c2d12" />
+              <rect x="58" y="54" width="16" height="2" fill="#ffffff" />
+            </g>
+            <!-- Neck -->
+            <rect x="56" y="66" width="20" height="14" fill="#e5b186" />
+            <!-- German National Team Jersey (White Kit with Black/Red/Gold & 4 Stars) -->
+            <!-- Shoulders & Torso -->
+            <path d="M22 86 L46 76 L86 76 L110 86 L120 156 L12 156 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="3" />
+            <!-- Collar (Black & Gold) -->
+            <path d="M46 76 L66 90 L86 76" fill="none" stroke="#111111" stroke-width="5" />
+            <path d="M50 76 L66 86 L82 76" fill="none" stroke="#ffce00" stroke-width="2" />
+            <!-- Shoulder Stripes (Black / Red / Gold) -->
+            <rect x="24" y="84" width="16" height="5" fill="#111111" transform="rotate(-18 24 84)" />
+            <rect x="25" y="90" width="16" height="4" fill="#dd0000" transform="rotate(-18 25 90)" />
+            <rect x="26" y="95" width="16" height="4" fill="#ffce00" transform="rotate(-18 26 95)" />
+
+            <rect x="92" y="79" width="16" height="5" fill="#111111" transform="rotate(18 92 79)" />
+            <rect x="91" y="85" width="16" height="4" fill="#dd0000" transform="rotate(18 91 85)" />
+            <rect x="90" y="90" width="16" height="4" fill="#ffce00" transform="rotate(18 90 90)" />
+
+            <!-- Classic Chest Band (Black, Red, Gold) -->
+            <rect x="22" y="118" width="88" height="7" fill="#111111" />
+            <rect x="21" y="125" width="90" height="7" fill="#dd0000" />
+            <rect x="20" y="132" width="92" height="7" fill="#ffce00" />
+
+            <!-- 4 World Cup Gold Stars & Crest on Left Chest -->
+            <g fill="#ffce00" stroke="#000" stroke-width="0.6">
+              <circle cx="76" cy="94" r="2.2" />
+              <circle cx="82" cy="92" r="2.2" />
+              <circle cx="88" cy="92" r="2.2" />
+              <circle cx="94" cy="94" r="2.2" />
+            </g>
+            <!-- Retro German Crest Circle -->
+            <circle cx="85" cy="106" r="8" fill="#111111" stroke="#ffce00" stroke-width="1.5" />
+            <text x="85" y="109" text-anchor="middle" fill="#ffffff" font-size="6" font-family="monospace" font-weight="bold">DE</text>
+
+            <!-- Microphone on Lapel -->
+            <rect x="44" y="102" width="6" height="10" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1" />
+          </svg>
+        </div>
+
+        <!-- Intro Text & Upload Button -->
+        <div class="text-left max-w-md space-y-3">
+          <p class="text-[10px] sm:text-xs text-amber-300 leading-relaxed">
+            BEM-VINDO AO ESTÚDIO!
+          </p>
+          <p class="text-[9px] sm:text-[10px] text-slate-200 leading-relaxed">
+            Responde a 15 perguntas sobre a Alemanha e ganha até <span class="text-yellow-400">1.000.000 €</span>!
+          </p>
+          <div class="pt-1 flex flex-wrap gap-2">
+            <button
+              id="titleUploadBtn"
+              class="arcade-btn bg-blue-700 text-white text-[9px] sm:text-[10px] px-3 py-2.5"
+            >
+              📷 CARREGAR FOTO DO APRESENTADOR
+            </button>
+            <button
+              id="clearPhotoBtn"
+              class="arcade-btn bg-slate-700 text-slate-200 text-[9px] px-2.5 py-2.5 hidden"
+            >
+              ✕ LIMPAR FOTO
+            </button>
+          </div>
+          <p id="photoStatusMsg" class="text-[8px] text-emerald-400 hidden">
+            ✓ Foto carregada com sucesso!
+          </p>
+        </div>
+      </div>
+
+      <!-- Start Game CTA -->
+      <button
+        id="startGameBtn"
+        class="arcade-btn bg-gradient-to-b from-yellow-400 to-amber-500 text-slate-950 text-sm sm:text-base px-8 py-4 w-full sm:w-auto"
+      >
+        ▶ JOGAR
+      </button>
+
+      <div class="mt-6 text-[8px] sm:text-[9px] text-slate-400 leading-relaxed">
+        PATAMARES DE SEGURANÇA: 1.000 € E 32.000 € • 3 AJUDAS DISPONÍVEIS
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <section id="gameScreen" class="hidden flex-1 flex flex-col max-w-6xl w-full mx-auto p-3 sm:p-5 gap-3 sm:gap-4">
+    <!-- Top HUD Bar -->
+    <header class="pixel-panel px-3 py-2.5 sm:px-4 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="text-[10px] sm:text-xs text-yellow-400" style="text-shadow: 2px 2px 0 #dd0000;">
+          Quem quer ser milionário - Germany Edition
+        </span>
+        <span id="questionCounterBadge" class="bg-blue-900 border-2 border-sky-400 text-sky-200 text-[9px] px-2 py-1 rounded">
+          PERGUNTA 1/15
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="inGameUploadBtn"
+          class="arcade-btn bg-blue-700 text-white text-[8px] sm:text-[9px] px-2.5 py-2"
+          title="Alterar foto do apresentador"
+        >
+          📷 FOTO
+        </button>
+        <button
+          id="gameMuteBtn"
+          class="arcade-btn bg-slate-800 text-amber-300 text-[8px] sm:text-[9px] px-2.5 py-2"
+        >
+          SOM: ON
+        </button>
+        <button
+          id="walkAwayBtn"
+          class="arcade-btn bg-red-700 text-white text-[8px] sm:text-[9px] px-2.5 py-2"
+        >
+          DESISTIR
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout: Left (Host + Question + Answers) | Right (Prize Ladder) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+      <!-- Left / Center Column -->
+      <div class="lg:col-span-8 flex flex-col gap-3 sm:gap-4">
+        <!-- Host & Speech Bubble Panel -->
+        <div class="pixel-panel p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div class="host-stage" id="gameHostStage">
+            <div class="host-photo-frame" id="gameHostPhotoFrame">
+              <img id="gameHostPhotoImg" src="" alt="Apresentador" />
+            </div>
+            <!-- Cloned SVG inserted via JS so both screens stay perfectly in sync -->
+            <div id="gameHostSvgContainer" class="w-full h-full"></div>
+          </div>
+
+          <div class="flex-1 w-full flex flex-col gap-3">
+            <div class="speech-bubble p-3 sm:p-4 text-[10px] sm:text-xs leading-relaxed min-h-[72px] flex items-center">
+              <p id="hostDialogue">
+                Olá! Estás pronto para provar o que sabes sobre a Alemanha? Vamos à primeira pergunta!
+              </p>
+            </div>
+
+            <!-- Lifelines Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button
+                  id="lifeline5050"
+                  class="arcade-btn bg-indigo-700 text-yellow-300 text-[9px] sm:text-[10px] px-3 py-2.5"
+                >
+                  50:50
+                </button>
+                <button
+                  id="lifelineAudience"
+                  class="arcade-btn bg-indigo-700 text-yellow-300 text-[9px] sm:text-[10px] px-3 py-2.5"
+                >
+                  👥 PÚBLICO
+                </button>
+                <button
+                  id="lifelinePhone"
+                  class="arcade-btn bg-indigo-700 text-yellow-300 text-[9px] sm:text-[10px] px-3 py-2.5"
+                >
+                  ☎ TELEFONEMA
+                </button>
+              </div>
+              <div class="text-[9px] sm:text-[10px] text-amber-300 bg-slate-950/80 border-2 border-amber-400/70 px-3 py-2 rounded">
+                A JOGAR POR: <span id="currentPrizeDisplay" class="text-white">50 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Box -->
+        <div class="pixel-panel-gold p-4 sm:p-6 min-h-[110px] flex flex-col justify-center">
+          <div id="questionCategory" class="text-[8px] sm:text-[9px] text-sky-300 mb-2 uppercase tracking-wider">
+            CATEGORIA: GEOGRAFIA
+          </div>
+          <h2 id="questionText" class="text-xs sm:text-sm md:text-base text-white leading-relaxed">
+            A carregar pergunta...
+          </h2>
+        </div>
+
+        <!-- 4 Multiple Choice Answers -->
+        <div id="answersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button class="answer-btn p-3.5 sm:p-4 text-[10px] sm:text-xs flex items-start gap-2.5" data-index="0">
+            <span class="text-yellow-400 shrink-0">A:</span>
+            <span class="answer-label"></span>
+          </button>
+          <button class="answer-btn p-3.5 sm:p-4 text-[10px] sm:text-xs flex items-start gap-2.5" data-index="1">
+            <span class="text-yellow-400 shrink-0">B:</span>
+            <span class="answer-label"></span>
+          </button>
+          <button class="answer-btn p-3.5 sm:p-4 text-[10px] sm:text-xs flex items-start gap-2.5" data-index="2">
+            <span class="text-yellow-400 shrink-0">C:</span>
+            <span class="answer-label"></span>
+          </button>
+          <button class="answer-btn p-3.5 sm:p-4 text-[10px] sm:text-xs flex items-start gap-2.5" data-index="3">
+            <span class="text-yellow-400 shrink-0">D:</span>
+            <span class="answer-label"></span>
+          </button>
+        </div>
+
+        <!-- Final Answer Confirmation Bar -->
+        <div
+          id="confirmBar"
+          class="hidden pixel-panel p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-yellow-400"
+        >
+          <span class="text-[10px] sm:text-xs text-yellow-300">
+            RESPOSTA FINAL?
+          </span>
+          <div class="flex gap-3 w-full sm:w-auto">
+            <button
+              id="confirmAnswerBtn"
+              class="arcade-btn bg-emerald-600 text-white text-[10px] px-4 py-2.5 flex-1 sm:flex-none"
+            >
+              ✓ SIM, CONFIRMAR
+            </button>
+            <button
+              id="cancelAnswerBtn"
+              class="arcade-btn bg-slate-700 text-slate-200 text-[10px] px-4 py-2.5 flex-1 sm:flex-none"
+            >
+              ✕ MUDAR
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Prize Ladder -->
+      <aside class="lg:col-span-4 pixel-panel p-3 sm:p-4 flex flex-col">
+        <div class="flex items-center justify-between border-b-2 border-blue-500/50 pb-2 mb-2">
+          <h3 class="text-[10px] sm:text-xs text-yellow-400">ESCADA DE PRÉMIOS</h3>
+          <span class="text-[8px] text-sky-300">★ = SEGURANÇA</span>
+        </div>
+        <ol
+          id="prizeLadderList"
+          class="flex flex-col gap-1 text-[9px] sm:text-[10px] overflow-y-auto ladder-scroll max-h-[360px] lg:max-h-none"
+        >
+          <!-- Populated dynamically -->
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL OVERLAY (Lifelines / Walk Away / End Screen) ==================== -->
+  <div
+    id="modalOverlay"
+    class="hidden fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4"
+  >
+    <div id="modalCard" class="pixel-panel-gold max-w-lg w-full p-5 sm:p-6 text-center space-y-4">
+      <h3 id="modalTitle" class="text-sm sm:text-base text-yellow-400">TÍTULO</h3>
+      <div id="modalBody" class="text-[10px] sm:text-xs text-slate-100 leading-relaxed"></div>
+      <div id="modalActions" class="flex flex-wrap justify-center gap-3 pt-2"></div>
+    </div>
+  </div>
+
+  <!-- Bottom German Flag Accent -->
+  <div class="german-stripe mt-auto"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. QUESTION BANK (15 Progressive Questions about Germany in pt-PT)
+     * =========================================================================
+     */
+    const QUESTIONS = [
+      {
+        category: "GEOGRAFIA",
+        question: "Qual é a capital da Alemanha?",
+        options: ["Munique", "Berlim", "Hamburgo", "Frankfurt"],
+        correct: 1,
+        tip: "Essa é fácil! É a cidade do Muro histórico e das Portas de Brandemburgo: Berlim."
+      },
+      {
+        category: "CULTURA GERAL",
+        question: "Quais são as três cores da bandeira atual da Alemanha?",
+        options: [
+          "Preto, branco e vermelho",
+          "Azul, branco e amarelo",
+          "Preto, vermelho e amarelo",
+          "Verde, amarelo e preto"
+        ],
+        correct: 2,
+        tip: "São as cores clássicas da seleção e da bandeira: preto, vermelho e amarelo (ouro)."
+      },
+      {
+        category: "TRADIÇÕES",
+        question: "Em que cidade alemã se realiza anualmente o famoso festival Oktoberfest?",
+        options: ["Munique", "Colónia", "Berlim", "Estugarda"],
+        correct: 0,
+        tip: "O Oktoberfest é a grande festa da Baviera, realizada todos os anos em Munique!"
+      },
+      {
+        category: "FUTEBOL (DFB)",
+        question: "Quantos Campeonatos do Mundo de Futebol já venceu a seleção masculina da Alemanha?",
+        options: ["2", "3", "4", "5"],
+        correct: 2,
+        tip: "Basta contar as estrelas na camisola da seleção alemã! 1954, 1974, 1990 e 2014: são 4!"
+      },
+      {
+        category: "GASTRONOMIA",
+        question: "Qual é o nome do famoso prato de rua alemão composto por salsicha cortada com molho de caril e tomate?",
+        options: ["Schnitzel", "Currywurst", "Bratkartoffeln", "Sauerkraut"],
+        correct: 1,
+        tip: "É um clássico absoluto em Berlim: salsicha com caril, ou seja, Currywurst!"
+      },
+      {
+        category: "MONUMENTOS",
+        question: "Que famoso monumento de Berlim é um dos maiores símbolos da cidade e da reunificação alemã?",
+        options: [
+          "Portas de Brandemburgo",
+          "Catedral de Colónia",
+          "Castelo de Heidelberg",
+          "Torre de Munique"
+        ],
+        correct: 0,
+        tip: "Tenho quase a certeza absoluta de que são as Portas de Brandemburgo."
+      },
+      {
+        category: "MÚSICA",
+        question: "Qual destes célebres compositores de música clássica nasceu em Bona, na Alemanha?",
+        options: [
+          "Wolfgang Amadeus Mozart",
+          "Frédéric Chopin",
+          "Ludwig van Beethoven",
+          "Antonio Vivaldi"
+        ],
+        correct: 2,
+        tip: "Mozart era austríaco, mas Ludwig van Beethoven nasceu em Bona, na Alemanha."
+      },
+      {
+        category: "GEOGRAFIA",
+        question: "Qual é o rio mais longo que atravessa o território alemão?",
+        options: ["Elba", "Danúbio", "Reno", "Meno"],
+        correct: 2,
+        tip: "O Danúbio é enorme na Europa, mas o troço mais longo dentro da Alemanha pertence ao rio Reno."
+      },
+      {
+        category: "CULTURA E TRANSPORTES",
+        question: "Como se chama a famosa rede de autoestradas alemãs conhecida por ter troços sem limite geral de velocidade?",
+        options: ["Schnellweg", "Autobahn", "Bundesstrasse", "Ringbahn"],
+        correct: 1,
+        tip: "Toda a gente conhece este nome alemão: Autobahn!"
+      },
+      {
+        category: "GEOGRAFIA",
+        question: "Em que estado federado alemão se situa a famosa Floresta Negra (Schwarzwald)?",
+        options: ["Baviera", "Saxónia", "Baden-Württemberg", "Hesse"],
+        correct: 2,
+        tip: "Fica no sudoeste da Alemanha, no estado de Baden-Württemberg."
+      },
+      {
+        category: "INVENÇÕES",
+        question: "Quem inventou a prensa de tipos móveis em Mainz, no século XV, revolucionando a impressão na Europa?",
+        options: [
+          "Carl Benz",
+          "Johannes Gutenberg",
+          "Albert Einstein",
+          "Werner von Siemens"
+        ],
+        correct: 1,
+        tip: "Foi Johannes Gutenberg! A Bíblia de Gutenberg ficou famosa no mundo inteiro."
+      },
+      {
+        category: "GEOGRAFIA",
+        question: "Qual é a montanha mais alta da Alemanha, localizada nos Alpes Bávaros?",
+        options: ["Zugspitze", "Brocken", "Watzmann", "Feldberg"],
+        correct: 0,
+        tip: "Com quase 3.000 metros de altitude, o pico mais alto da Alemanha é o Zugspitze."
+      },
+      {
+        category: "INDÚSTRIA AUTOMÓVEL",
+        question: "Em que cidade alemã foi fundada a sede histórica da marca automóvel Porsche?",
+        options: ["Wolfsburgo", "Ingolstadt", "Estugarda", "Munique"],
+        correct: 2,
+        tip: "Wolfsburgo é da Volkswagen e Munique da BMW. A Porsche e a Mercedes são de Estugarda!"
+      },
+      {
+        category: "MONUMENTOS",
+        question: "Qual é o nome do famoso castelo bávaro do século XIX construído por Luís II da Baviera que inspirou contos de fadas?",
+        options: ["Hohenzollern", "Wartburg", "Neuschwanstein", "Eltz"],
+        correct: 2,
+        tip: "É o castelo mais fotografado da Alemanha: o Castelo de Neuschwanstein!"
+      },
+      {
+        category: "HISTÓRIA E GASTRONOMIA",
+        question: "Em que ano foi promulgada na Baviera a célebre Lei da Pureza da Cerveja alemã (Reinheitsgebot)?",
+        options: ["1492", "1516", "1648", "1789"],
+        correct: 1,
+        tip: "Se bem me lembro, foi no início do século XVI... aposta em 1516!"
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. PRIZE LADDER (15 Levels with Safe Havens at index 4 and 9)
+     * =========================================================================
+     */
+    const PRIZES = [
+      { level: 1, amount: 50, label: "50 €", safe: false },
+      { level: 2, amount: 100, label: "100 €", safe: false },
+      { level: 3, amount: 200, label: "200 €", safe: false },
+      { level: 4, amount: 300, label: "300 €", safe: false },
+      { level: 5, amount: 1000, label: "1.000 €", safe: true },
+      { level: 6, amount: 2000, label: "2.000 €", safe: false },
+      { level: 7, amount: 4000, label: "4.000 €", safe: false },
+      { level: 8, amount: 8000, label: "8.000 €", safe: false },
+      { level: 9, amount: 16000, label: "16.000 €", safe: false },
+      { level: 10, amount: 32000, label: "32.000 €", safe: true },
+      { level: 11, amount: 64000, label: "64.000 €", safe: false },
+      { level: 12, amount: 125000, label: "125.000 €", safe: false },
+      { level: 13, amount: 250000, label: "250.000 €", safe: false },
+      { level: 14, amount: 500000, label: "500.000 €", safe: false },
+      { level: 15, amount: 1000000, label: "1.000.000 €", safe: true }
+    ];
+
+    /**
+     * =========================================================================
+     * 3. RETRO 8-BIT WEB AUDIO SYNTHESIZER
+     * =========================================================================
+     */
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = "square", volume = 0.08, delay = 0) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {
+          // Ignore audio errors if blocked by browser policy
+        }
+      }
+
+      click() {
+        this.playTone(520, 0.07, "square", 0.07);
+      }
+
+      select() {
+        this.playTone(392, 0.08, "triangle", 0.09, 0);
+        this.playTone(494, 0.12, "triangle", 0.09, 0.07);
+      }
+
+      suspense() {
+        this.playTone(220, 0.15, "sawtooth", 0.05, 0);
+        this.playTone(233, 0.25, "sawtooth", 0.05, 0.16);
+      }
+
+      correct() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => this.playTone(n, 0.14, "square", 0.08, idx * 0.09));
+      }
+
+      wrong() {
+        this.playTone(220, 0.22, "sawtooth", 0.1, 0);
+        this.playTone(174.6, 0.22, "sawtooth", 0.1, 0.2);
+        this.playTone(130.8, 0.45, "sawtooth", 0.1, 0.4);
+      }
+
+      lifeline() {
+        this.playTone(660, 0.08, "square", 0.07, 0);
+        this.playTone(880, 0.14, "square", 0.07, 0.08);
+      }
+
+      victory() {
+        const melody = [
+          { f: 523.25, d: 0.12, t: 0 },
+          { f: 659.25, d: 0.12, t: 0.12 },
+          { f: 783.99, d: 0.12, t: 0.24 },
+          { f: 1046.5, d: 0.25, t: 0.36 },
+          { f: 783.99, d: 0.12, t: 0.62 },
+          { f: 1046.5, d: 0.5, t: 0.75 }
+        ];
+        melody.forEach((m) => this.playTone(m.f, m.d, "square", 0.09, m.t));
+      }
+    }
+
+    const sfx = new RetroAudio();
+
+    /**
+     * =========================================================================
+     * 4. GAME STATE & DOM ELEMENTS
+     * =========================================================================
+     */
+    const state = {
+      currentIndex: 0,
+      selectedOption: null,
+      locked: false,
+      eliminatedOptions: [],
+      lifelines: {
+        fiftyFifty: true,
+        audience: true,
+        phone: true
+      },
+      hostPhotoDataUrl: null
+    };
+
+    // Screens
+    const titleScreen = document.getElementById("titleScreen");
+    const gameScreen = document.getElementById("gameScreen");
+
+    // Host Photo Elements
+    const hostPhotoInput = document.getElementById("hostPhotoInput");
+    const titleHostPhotoFrame = document.getElementById("titleHostPhotoFrame");
+    const titleHostPhotoImg = document.getElementById("titleHostPhotoImg");
+    const gameHostPhotoFrame = document.getElementById("gameHostPhotoFrame");
+    const gameHostPhotoImg = document.getElementById("gameHostPhotoImg");
+    const clearPhotoBtn = document.getElementById("clearPhotoBtn");
+    const photoStatusMsg = document.getElementById("photoStatusMsg");
+
+    // Game UI Elements
+    const questionCounterBadge = document.getElementById("questionCounterBadge");
+    const currentPrizeDisplay = document.getElementById("currentPrizeDisplay");
+    const questionCategory = document.getElementById("questionCategory");
+    const questionText = document.getElementById("questionText");
+    const hostDialogue = document.getElementById("hostDialogue");
+    const answerButtons = Array.from(document.querySelectorAll(".answer-btn"));
+    const confirmBar = document.getElementById("confirmBar");
+    const prizeLadderList = document.getElementById("prizeLadderList");
+
+    // Lifelines
+    const btn5050 = document.getElementById("lifeline5050");
+    const btnAudience = document.getElementById("lifelineAudience");
+    const btnPhone = document.getElementById("lifelinePhone");
+
+    // Modal
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalActions = document.getElementById("modalActions");
+
+    /**
+     * =========================================================================
+     * 5. INITIALIZATION & HOST PHOTO COMPOSITING
+     * =========================================================================
+     */
+    function cloneHostSvgToGame() {
+      const titleSvg = document.getElementById("titleHostSvg");
+      const container = document.getElementById("gameHostSvgContainer");
+      container.innerHTML = "";
+      const cloned = titleSvg.cloneNode(true);
+      cloned.id = "gameHostSvg";
+      container.appendChild(cloned);
+    }
+
+    function applyHostPhoto(dataUrl) {
+      state.hostPhotoDataUrl = dataUrl;
+      const defaultHeads = document.querySelectorAll(".default-host-head");
+
+      if (dataUrl) {
+        titleHostPhotoImg.src = dataUrl;
+        gameHostPhotoImg.src = dataUrl;
+        titleHostPhotoFrame.style.display = "block";
+        gameHostPhotoFrame.style.display = "block";
+        defaultHeads.forEach((h) => (h.style.display = "none"));
+        clearPhotoBtn.classList.remove("hidden");
+        photoStatusMsg.classList.remove("hidden");
+      } else {
+        titleHostPhotoImg.src = "";
+        gameHostPhotoImg.src = "";
+        titleHostPhotoFrame.style.display = "none";
+        gameHostPhotoFrame.style.display = "none";
+        defaultHeads.forEach((h) => (h.style.display = "block"));
+        clearPhotoBtn.classList.add("hidden");
+        photoStatusMsg.classList.add("hidden");
+      }
+    }
+
+    hostPhotoInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        applyHostPhoto(e.target.result);
+        sfx.lifeline();
+        if (!gameScreen.classList.contains("hidden")) {
+          setHostDialogue("Espetáculo! Já estou equipado com a camisola da Alemanha!");
+        }
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    });
+
+    document.getElementById("titleUploadBtn").addEventListener("click", () => {
+      sfx.click();
+      hostPhotoInput.click();
+    });
+
+    document.getElementById("inGameUploadBtn").addEventListener("click", () => {
+      sfx.click();
+      hostPhotoInput.click();
+    });
+
+    clearPhotoBtn.addEventListener("click", () => {
+      sfx.click();
+      applyHostPhoto(null);
+    });
+
+    /**
+     * =========================================================================
+     * 6. MUTE TOGGLE
+     * =========================================================================
+     */
+    function toggleMute() {
+      sfx.muted = !sfx.muted;
+      const label = sfx.muted ? "SOM: OFF" : "SOM: ON";
+      document.getElementById("titleMuteBtn").textContent = label;
+      document.getElementById("gameMuteBtn").textContent = label;
+      if (!sfx.muted) sfx.click();
+    }
+
+    document.getElementById("titleMuteBtn").addEventListener("click", toggleMute);
+    document.getElementById("gameMuteBtn").addEventListener("click", toggleMute);
+
+    /**
+     * =========================================================================
+     * 7. CORE GAMEPLAY FUNCTIONS
+     * =========================================================================
+     */
+    function setHostDialogue(text) {
+      hostDialogue.textContent = text;
+    }
+
+    function renderPrizeLadder() {
+      prizeLadderList.innerHTML = "";
+      // Render from 15 (top) down to 1 (bottom)
+      for (let i = PRIZES.length - 1; i >= 0; i--) {
+        const p = PRIZES[i];
+        const li = document.createElement("li");
+        const isCurrent = i === state.currentIndex;
+        const isPassed = i < state.currentIndex;
+
+        let classes = "flex items-center justify-between px-2.5 py-1.5 rounded border-2 ";
+        if (isCurrent) {
+          classes += "bg-amber-500 text-slate-950 border-yellow-200 font-bold";
+        } else if (isPassed) {
+          classes += "bg-emerald-950/70 text-emerald-300 border-emerald-700/50";
+        } else if (p.safe) {
+          classes += "bg-blue-950/90 text-yellow-300 border-yellow-500/60";
+        } else {
+          classes += "bg-slate-950/60 text-slate-300 border-slate-800";
+        }
+
+        li.className = classes;
+        li.innerHTML = `
+          <span>${String(p.level).padStart(2, "0")} ${p.safe ? "★" : ""}</span>
+          <span>${p.label}</span>
+        `;
+        prizeLadderList.appendChild(li);
+      }
+    }
+
+    function loadQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const prize = PRIZES[state.currentIndex];
+
+      state.selectedOption = null;
+      state.locked = false;
+      state.eliminatedOptions = [];
+
+      questionCounterBadge.textContent = `PERGUNTA ${state.currentIndex + 1}/15`;
+      currentPrizeDisplay.textContent = prize.label;
+      questionCategory.textContent = `CATEGORIA: ${q.category}`;
+      questionText.textContent = q.question;
+      confirmBar.classList.add("hidden");
+
+      answerButtons.forEach((btn, idx) => {
+        btn.disabled = false;
+        btn.classList.remove("selected", "correct", "wrong", "eliminated");
+        btn.querySelector(".answer-label").textContent = q.options[idx];
+      });
+
+      if (state.currentIndex === 0) {
+        setHostDialogue("Olá! Vamos começar a viagem pela Alemanha. Qual é a tua escolha?");
+      } else if (state.currentIndex === 4) {
+        setHostDialogue("Atenção! Se acertares esta, garantes o 1.º patamar de segurança: 1.000 €!");
+      } else if (state.currentIndex === 9) {
+        setHostDialogue("Grande momento! Esta vale o 2.º patamar de segurança: 32.000 €!");
+      } else if (state.currentIndex === 14) {
+        setHostDialogue("A PERGUNTA FINAL! 1.000.000 € em jogo! Concentração máxima!");
+      } else {
+        const prompts = [
+          `Vamos a isto! Pergunta a valer ${prize.label}.`,
+          `Estás a ir muito bem! Agora por ${prize.label}...`,
+          `Será que conheces bem a Alemanha? Valem ${prize.label}!`,
+          `Pensa com calma. Tens ajudas se precisares!`
+        ];
+        setHostDialogue(prompts[state.currentIndex % prompts.length]);
+      }
+
+      renderPrizeLadder();
+    }
+
+    function startGame() {
+      sfx.correct();
+      state.currentIndex = 0;
+      state.lifelines = { fiftyFifty: true, audience: true, phone: true };
+      btn5050.disabled = false;
+      btnAudience.disabled = false;
+      btnPhone.disabled = false;
+
+      titleScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function selectAnswer(index) {
+      if (state.locked || state.eliminatedOptions.includes(index)) return;
+      sfx.select();
+      state.selectedOption = index;
+
+      answerButtons.forEach((btn, idx) => {
+        btn.classList.toggle("selected", idx === index);
+      });
+
+      const letters = ["A", "B", "C", "D"];
+      setHostDialogue(`Escolheste a opção ${letters[index]}. Tens a certeza final?`);
+      confirmBar.classList.remove("hidden");
+    }
+
+    function confirmAnswer() {
+      if (state.selectedOption === null || state.locked) return;
+      state.locked = true;
+      confirmBar.classList.add("hidden");
+      sfx.suspense();
+      setHostDialogue("Resposta bloqueada... Vamos ver se está certa!");
+
+      const q = QUESTIONS[state.currentIndex];
+      const chosen = state.selectedOption;
+
+      // Dramatic pause before reveal
+      setTimeout(() => {
+        if (chosen === q.correct) {
+          answerButtons[chosen].classList.remove("selected");
+          answerButtons[chosen].classList.add("correct");
+
+          if (state.currentIndex === QUESTIONS.length - 1) {
+            sfx.victory();
+            setHostDialogue("INCRÍVEL!! ACERTASTE TUDO E GANHASTE 1.000.000 €!!");
+            setTimeout(() => showEndScreen(true, PRIZES[14].label, "És oficialmente um verdadeiro mestre sobre a Alemanha!"), 1700);
+          } else {
+            sfx.correct();
+            const cheers = [
+              "Resposta certa! Fantástico!",
+              "Brilhante! Muito bem respondido!",
+              "Exato! Segues em frente na escada de prémios!",
+              "Wunderbar! Resposta corretíssima!"
+            ];
+            setHostDialogue(cheers[state.currentIndex % cheers.length]);
+            setTimeout(() => {
+              state.currentIndex++;
+              loadQuestion();
+            }, 1500);
+          }
+        } else {
+          answerButtons[chosen].classList.remove("selected");
+          answerButtons[chosen].classList.add("wrong");
+          answerButtons[q.correct].classList.add("correct");
+          sfx.wrong();
+
+          const safePrize = getGuaranteedPrize();
+          setHostDialogue(`Que pena! A resposta certa era a opção ${["A", "B", "C", "D"][q.correct]}.`);
+          setTimeout(() => {
+            showEndScreen(
+              false,
+              safePrize,
+              `Ficaste pela pergunta ${state.currentIndex + 1}. Levas para casa o prémio garantido!`
+            );
+          }, 1900);
+        }
+      }, 950);
+    }
+
+    function getCurrentWonPrize() {
+      if (state.currentIndex === 0) return "0 €";
+      return PRIZES[state.currentIndex - 1].label;
+    }
+
+    function getGuaranteedPrize() {
+      if (state.currentIndex >= 10) return "32.000 €";
+      if (state.currentIndex >= 5) return "1.000 €";
+      return "0 €";
+    }
+
+    /**
+     * =========================================================================
+     * 8. LIFELINES (50:50, PÚBLICO, TELEFONEMA)
+     * =========================================================================
+     */
+    function use5050() {
+      if (!state.lifelines.fiftyFifty || state.locked) return;
+      sfx.lifeline();
+      state.lifelines.fiftyFifty = false;
+      btn5050.disabled = true;
+
+      const q = QUESTIONS[state.currentIndex];
+      const wrongIndices = [0, 1, 2, 3].filter((i) => i !== q.correct);
+      // Shuffle wrong options and eliminate 2
+      wrongIndices.sort(() => Math.random() - 0.5);
+      const toEliminate = wrongIndices.slice(0, 2);
+      state.eliminatedOptions.push(...toEliminate);
+
+      toEliminate.forEach((idx) => {
+        answerButtons[idx].classList.remove("selected");
+        answerButtons[idx].classList.add("eliminated");
+        answerButtons[idx].disabled = true;
+      });
+
+      if (toEliminate.includes(state.selectedOption)) {
+        state.selectedOption = null;
+        confirmBar.classList.add("hidden");
+      }
+
+      setHostDialogue("Computador, elimina duas respostas erradas! Ficam apenas duas opções.");
+    }
+
+    function useAudience() {
+      if (!state.lifelines.audience || state.locked) return;
+      sfx.lifeline();
+      state.lifelines.audience = false;
+      btnAudience.disabled = true;
+
+      const q = QUESTIONS[state.currentIndex];
+      const activeIndices = [0, 1, 2, 3].filter((i) => !state.eliminatedOptions.includes(i));
+      const votes = [0, 0, 0, 0];
+
+      // Higher accuracy on early questions, closer on harder ones
+      const baseCorrect = state.currentIndex < 6 ? 62 : state.currentIndex < 11 ? 50 : 42;
+      const correctVote = Math.min(82, baseCorrect + Math.floor(Math.random() * 18));
+      votes[q.correct] = correctVote;
+
+      let remaining = 100 - correctVote;
+      const otherActive = activeIndices.filter((i) => i !== q.correct);
+      otherActive.forEach((idx, pos) => {
+        if (pos === otherActive.length - 1) {
+          votes[idx] = remaining;
+        } else {
+          const share = Math.floor(Math.random() * (remaining + 1));
+          votes[idx] = share;
+          remaining -= share;
+        }
+      });
+
+      const letters = ["A", "B", "C", "D"];
+      const barsHtml = letters
+        .map(
+          (letter, idx) => `
+          <div class="flex items-center gap-2 text-left">
+            <span class="w-6 text-yellow-400">${letter}</span>
+            <div class="flex-1 bg-slate-900 border-2 border-blue-500/60 h-6 rounded overflow-hidden">
+              <div class="bg-gradient-to-r from-sky-400 to-yellow-400 h-full transition-all duration-500" style="width: ${votes[idx]}%"></div>
+            </div>
+            <span class="w-12 text-right text-white">${votes[idx]}%</span>
+          </div>
+        `
+        )
+        .join("");
+
+      setHostDialogue("O público já votou! Vê os resultados no ecrã.");
+      openModal("👥 AJUDA DO PÚBLICO", `<div class="space-y-2.5 my-2">${barsHtml}</div>`, [
+        { label: "FECHAR", style: "bg-blue-600 text-white", onClick: closeModal }
+      ]);
+    }
+
+    function usePhone() {
+      if (!state.lifelines.phone || state.locked) return;
+      sfx.lifeline();
+      state.lifelines.phone = false;
+      btnPhone.disabled = true;
+
+      const q = QUESTIONS[state.currentIndex];
+      const friends = ["Hans de Berlim", "Lukas de Munique", "Klara de Hamburgo"];
+      const friend = friends[state.currentIndex % friends.length];
+
+      setHostDialogue(`Estamos a ligar para ${friend}...`);
+      openModal(
+        "☎ TELEFONEMA",
+        `
+        <div class="bg-slate-950 border-2 border-sky-400 rounded-lg p-4 text-left space-y-3">
+          <div class="text-yellow-400 text-[9px]">EM CHAMADA: ${friend.toUpperCase()}</div>
+          <p class="text-slate-100 leading-relaxed">"Olá! Olha, sobre essa pergunta da Alemanha... ${q.tip}"</p>
+        </div>
+        `,
+        [{ label: "OBRIGADO!", style: "bg-emerald-600 text-white", onClick: closeModal }]
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 9. MODAL & END SCREEN
+     * =========================================================================
+     */
+    function openModal(title, bodyHtml, actions) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = bodyHtml;
+      modalActions.innerHTML = "";
+
+      actions.forEach((act) => {
+        const btn = document.createElement("button");
+        btn.className = `arcade-btn text-[10px] px-4 py-3 ${act.style}`;
+        btn.textContent = act.label;
+        btn.addEventListener("click", () => {
+          sfx.click();
+          act.onClick();
+        });
+        modalActions.appendChild(btn);
+      });
+
+      modalOverlay.classList.remove("hidden");
+    }
+
+    function closeModal() {
+      modalOverlay.classList.add("hidden");
+    }
+
+    function askWalkAway() {
+      if (state.locked) return;
+      sfx.click();
+      const won = getCurrentWonPrize();
+      openModal(
+        "DESISTIR DO JOGO?",
+        `<p>Se desistires agora, terminas o jogo e levas para casa <span class="text-yellow-400">${won}</span>.</p>`,
+        [
+          {
+            label: "SIM, DESISTIR",
+            style: "bg-red-600 text-white",
+            onClick: () => {
+              closeModal();
+              showEndScreen(false, won, "Decisão prudente! Saíste com o teu prémio intacto.");
+            }
+          },
+          {
+            label: "CONTINUAR",
+            style: "bg-blue-600 text-white",
+            onClick: closeModal
+          }
+        ]
+      );
+    }
+
+    function showEndScreen(isVictory, finalPrize, subtitle) {
+      const title = isVictory
+        ? "🏆 MILIONÁRIO! 🏆"
+        : "FIM DO JOGO";
+      const body = `
+        <div class="space-y-4 py-2">
+          <div class="text-[9px] text-amber-300 tracking-wide">Quem quer ser milionário - Germany Edition</div>
+          <p class="text-slate-200">${subtitle}</p>
+          <div class="bg-slate-950 border-4 border-yellow-400 rounded-xl p-4">
+            <div class="text-[9px] text-sky-300 mb-2">PRÉMIO FINAL</div>
+            <div class="text-xl sm:text-2xl text-yellow-400">${finalPrize}</div>
+          </div>
+        </div>
+      `;
+
+      openModal(title, body, [
+        {
+          label: "▶ JOGAR NOVAMENTE",
+          style: "bg-yellow-400 text-slate-950",
+          onClick: () => {
+            closeModal();
+            startGame();
+          }
+        },
+        {
+          label: "MENU INICIAL",
+          style: "bg-slate-700 text-white",
+          onClick: () => {
+            closeModal();
+            gameScreen.classList.add("hidden");
+            titleScreen.classList.remove("hidden");
+          }
+        }
+      ]);
+    }
+
+    /**
+     * =========================================================================
+     * 10. EVENT LISTENERS
+     * =========================================================================
+     */
+    document.getElementById("startGameBtn").addEventListener("click", startGame);
+    document.getElementById("confirmAnswerBtn").addEventListener("click", confirmAnswer);
+    document.getElementById("cancelAnswerBtn").addEventListener("click", () => {
+      sfx.click();
+      state.selectedOption = null;
+      answerButtons.forEach((btn) => btn.classList.remove("selected"));
+      confirmBar.classList.add("hidden");
+      setHostDialogue("Sem problema! Escolhe outra opção.");
+    });
+
+    document.getElementById("walkAwayBtn").addEventListener("click", askWalkAway);
+    btn5050.addEventListener("click", use5050);
+    btnAudience.addEventListener("click", useAudience);
+    btnPhone.addEventListener("click", usePhone);
+
+    answerButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.index);
+        selectAnswer(idx);
+      });
+    });
+
+    // Sync SVG host on load
+    window.addEventListener("load", () => {
+      cloneHostSvgToGame();
+    });
+  </script>
+</body>
+</html>

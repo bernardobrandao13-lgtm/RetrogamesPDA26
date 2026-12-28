@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ENFERMEIRA RITA - Clínica Retro Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: #1e293b;
+      --panel-inner: #0b1120;
+      --accent-teal: #14b8a6;
+      --accent-cyan: #22d3ee;
+      --accent-pink: #f43f5e;
+      --accent-yellow: #facc15;
+      --accent-green: #4ade80;
+      --text-main: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e3a5f 0%, #0b1120 75%);
+      color: var(--text-main);
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .arcade-cabinet {
+      width: 100%;
+      max-width: 920px;
+      background: var(--panel-bg);
+      border: 4px solid #334155;
+      border-radius: 16px;
+      box-shadow: 0 0 0 4px #020617, 0 20px 45px rgba(0, 0, 0, 0.75), inset 0 0 20px rgba(34, 211, 238, 0.12);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* HUD Superior */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-inner);
+      border: 3px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .hud-label {
+      color: #94a3b8;
+      font-size: 8px;
+    }
+
+    .hud-val {
+      color: var(--accent-yellow);
+      font-size: 10px;
+    }
+
+    .hud-val.patient-name {
+      color: var(--accent-cyan);
+    }
+
+    .hud-val.highscore {
+      color: var(--accent-green);
+    }
+
+    .utility-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 2px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #020617;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .mini-btn:hover {
+      background: #334155;
+    }
+
+    .mini-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    .mini-btn.active {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* Barra de Tempo */
+    .timer-wrapper {
+      width: 100%;
+      background: #020617;
+      border: 3px solid #334155;
+      border-radius: 8px;
+      height: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.06s linear;
+    }
+
+    .timer-bar.warning {
+      background: linear-gradient(90deg, #eab308, #facc15);
+    }
+
+    .timer-bar.danger {
+      background: linear-gradient(90deg, #e11d48, #fb7185);
+      animation: pulseDanger 0.25s infinite alternate;
+    }
+
+    @keyframes pulseDanger {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.45); }
+    }
+
+    .timer-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000;
+      pointer-events: none;
+    }
+
+    /* Ecrã Principal (Canvas) */
+    .screen-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b1120;
+      border: 4px solid #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    canvas.playing-cursor {
+      cursor: none;
+    }
+
+    /* Scanlines CRT subtis */
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0px,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.75;
+      transition: opacity 0.2s;
+      z-index: 5;
+    }
+
+    .crt-overlay.off {
+      opacity: 0;
+    }
+
+    /* Sobreposições (Menu, Vitória de Nível, Derrota) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      z-index: 10;
+      gap: 10px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .rita-badge {
+      width: 68px;
+      height: 68px;
+      border: 3px solid var(--accent-cyan);
+      border-radius: 10px;
+      background: #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #020617;
+      flex-shrink: 0;
+    }
+
+    .rita-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .game-title {
+      font-size: clamp(16px, 3.6vw, 30px);
+      color: var(--accent-cyan);
+      text-shadow: 3px 3px 0 var(--accent-pink), -2px -2px 0 #020617;
+      margin: 0;
+      line-height: 1.3;
+      animation: titleFloat 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes titleFloat {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .game-subtitle {
+      font-size: clamp(8px, 1.6vw, 11px);
+      color: var(--accent-yellow);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .instructions-box {
+      background: rgba(30, 41, 59, 0.92);
+      border: 2px solid #475569;
+      border-radius: 10px;
+      padding: 10px 14px;
+      max-width: 640px;
+      font-size: clamp(7px, 1.35vw, 9px);
+      line-height: 1.75;
+      color: #e2e8f0;
+    }
+
+    .score-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 3px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: clamp(8px, 1.5vw, 10px);
+      min-width: 260px;
+    }
+
+    .score-card.lost {
+      border-color: var(--accent-pink);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .arcade-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 1.8vw, 13px);
+      padding: 11px 20px;
+      border-radius: 10px;
+      border: 3px solid #fff;
+      background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #042f2e, 0 8px 18px rgba(20, 184, 166, 0.35);
+      transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+      text-shadow: 2px 2px 0 #042f2e;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #042f2e;
+    }
+
+    .arcade-btn.secondary {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      box-shadow: 0 5px 0 #0f172a;
+      text-shadow: 2px 2px 0 #0f172a;
+      font-size: clamp(8px, 1.4vw, 10px);
+      padding: 10px 14px;
+    }
+
+    .arcade-btn.danger {
+      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+      box-shadow: 0 5px 0 #4c0519;
+      text-shadow: 2px 2px 0 #4c0519;
+    }
+
+    /* Visor Inferior HUD (Crachá da Rita + Alvo da Seringa + Dica de Controlos) */
+    .bottom-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-inner);
+      border: 3px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .nurse-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-avatar {
+      width: 42px;
+      height: 42px;
+      border: 2px solid var(--accent-teal);
+      border-radius: 8px;
+      background: #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hud-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nurse-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nurse-name {
+      font-size: 9px;
+      color: #fff;
+    }
+
+    .nurse-role {
+      font-size: 7px;
+      color: var(--accent-teal);
+    }
+
+    .target-display {
+      flex: 1;
+      min-width: 190px;
+      background: #020617;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: clamp(8px, 1.6vw, 11px);
+      color: var(--accent-yellow);
+      letter-spacing: 0.5px;
+    }
+
+    .target-display.locked {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.2);
+    }
+
+    .controls-hint {
+      font-size: 7px;
+      color: #94a3b8;
+      line-height: 1.6;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      .arcade-cabinet { padding: 8px; }
+      .top-bar { padding: 6px 8px; }
+      .hud-group { gap: 8px; }
+      .controls-hint { display: none; }
+      .rita-badge { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-cabinet">
+    <!-- HUD Superior -->
+    <div class="top-bar">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">NÍVEL</span>
+          <span class="hud-val" id="hudLevel">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">PACIENTE</span>
+          <span class="hud-val patient-name" id="hudPatient">---</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">PONTOS</span>
+          <span class="hud-val" id="hudScore">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">RECORDE</span>
+          <span class="hud-val highscore" id="hudHighScore">0</span>
+        </div>
+      </div>
+
+      <div class="utility-btns">
+        <button class="mini-btn active" id="btnSound" title="Ligar/Desligar Som">🔊 SOM</button>
+        <button class="mini-btn active" id="btnCrt" title="Linhas CRT">📺 CRT</button>
+      </div>
+    </div>
+
+    <!-- Barra de Tempo -->
+    <div class="timer-wrapper">
+      <div class="timer-bar" id="timerBar"></div>
+      <div class="timer-text" id="timerText">CLÍNICA ABERTA - PRONTA PARA ATENDER!</div>
+    </div>
+
+    <!-- Ecrã do Jogo -->
+    <div class="screen-frame">
+      <canvas id="gameCanvas"></canvas>
+      <div class="crt-overlay" id="crtOverlay"></div>
+
+      <!-- Menu Inicial -->
+      <div class="overlay" id="startOverlay">
+        <div class="menu-header">
+          <div class="rita-badge" id="menuAvatarBox"></div>
+          <div>
+            <h1 class="game-title">ENFERMEIRA RITA</h1>
+            <p class="game-subtitle">Urgências Retro 16-Bit</p>
+          </div>
+        </div>
+
+        <div class="instructions-box">
+          Lê a queixa de cada paciente e aplica a injeção no <strong>sítio exato da dor</strong>!<br />
+          🖱️ Usa o <strong>Rato / Toque</strong> ou <strong>Setas / WASD + Espaço</strong>.<br />
+          ⚠️ Se errares o sítio ou o tempo acabar, perdes o nível!<br />
+          ⏱️ A cada novo paciente, o tempo fica mais curto!
+        </div>
+
+        <div class="btn-row">
+          <button class="arcade-btn" id="btnStart">▶ JOGAR</button>
+          <button class="arcade-btn secondary" id="btnUploadPhoto">📷 CARREGAR FOTO DA RITA</button>
+          <input type="file" id="photoInput" accept="image/*" style="display:none" />
+        </div>
+      </div>
+
+      <!-- Ecrã de Nível Concluído -->
+      <div class="overlay hidden" id="winOverlay">
+        <h2 class="game-title" style="color:#4ade80; text-shadow: 3px 3px 0 #020617;">PACIENTE CURADO!</h2>
+        <p class="game-subtitle" id="winQuote">"Ufa! Obrigado, Enfermeira Rita!"</p>
+        <div class="score-card">
+          <div>PONTOS DO NÍVEL: <span id="winPoints" style="color:#facc15;">+200</span></div>
+          <div>BÓNUS DE RAPIDEZ: <span id="winTimeBonus" style="color:#4ade80;">+120</span></div>
+          <div>TOTAL ACUMULADO: <span id="winTotal" style="color:#22d3ee;">320</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="arcade-btn" id="btnNextLevel">▶ PRÓXIMO PACIENTE</button>
+        </div>
+      </div>
+
+      <!-- Ecrã de Nível Perdido -->
+      <div class="overlay hidden" id="loseOverlay">
+        <h2 class="game-title" style="color:#f43f5e; text-shadow: 3px 3px 0 #020617;">NÍVEL PERDIDO!</h2>
+        <p class="game-subtitle" id="loseReason" style="color:#fda4af;">"AI! Aí não me doía nada!"</p>
+        <div class="score-card lost">
+          <div>ZONA CORRETA ERA: <span id="loseCorrectZone" style="color:#facc15;">---</span></div>
+          <div>NÍVEL ATUAL: <span id="loseLevel" style="color:#fff;">1</span></div>
+          <div>PONTUAÇÃO: <span id="loseScore" style="color:#22d3ee;">0</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="arcade-btn danger" id="btnRetry">↻ TENTAR NOVAMENTE</button>
+          <button class="arcade-btn secondary" id="btnBackMenu">🏠 VOLTAR AO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visor HUD Inferior -->
+    <div class="bottom-hud">
+      <div class="nurse-id">
+        <div class="hud-avatar" id="hudAvatarBox"></div>
+        <div class="nurse-info">
+          <span class="nurse-name">ENF.ª RITA</span>
+          <span class="nurse-role">CRACHÁ CLÍNICO</span>
+        </div>
+      </div>
+
+      <div class="target-display" id="targetDisplay">ALVO: ---</div>
+
+      <div class="controls-hint">
+        RATO / TOQUE: APONTAR E INJETAR<br />
+        SETAS / WASD + ESPAÇO
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ENFERMEIRA RITA - Jogo Arcade Retro 16-Bit
+     * Desenvolvido em HTML5 Canvas + Web Audio API (Chiptune)
+     * 100% em Português de Portugal
+     */
+
+    // =========================================================================
+    // 1. ÁUDIO RETRO 8-BIT VIA WEB AUDIO API
+    // =========================================================================
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      tone(freq, duration, type = 'square', volume = 0.11, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      click() {
+        this.tone(660, 0.06, 'square', 0.09, 880);
+      }
+
+      syringe() {
+        this.tone(950, 0.08, 'triangle', 0.12, 320);
+        this.tone(520, 0.06, 'square', 0.08, 760, 0.05);
+      }
+
+      urgentBeep() {
+        this.tone(880, 0.09, 'square', 0.1, 880);
+      }
+
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const delays = [0, 0.08, 0.16, 0.25];
+        notes.forEach((n, i) => {
+          this.tone(n, i === 3 ? 0.28 : 0.09, 'square', 0.11, null, delays[i]);
+        });
+      }
+
+      lose() {
+        this.tone(280, 0.15, 'sawtooth', 0.13, 210, 0);
+        this.tone(200, 0.18, 'sawtooth', 0.13, 140, 0.14);
+        this.tone(130, 0.32, 'sawtooth', 0.14, 75, 0.3);
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    // =========================================================================
+    // 2. ZONAS ANATÓMICAS DO PACIENTE (Coordenadas no Canvas 480x270)
+    // =========================================================================
+    // O paciente está desenhado de frente no centro (cx = 240).
+    // Para ser 100% justo e intuitivo, o visor HUD mostra sempre "ALVO: <NOME>".
+    const BODY_ZONES = [
+      { id: 'CABECA',     label: 'CABEÇA',           x: 222, y: 80,  w: 36, h: 32 },
+      { id: 'OMBRO_DIR',  label: 'OMBRO DIREITO',    x: 196, y: 112, w: 22, h: 18 },
+      { id: 'OMBRO_ESQ',  label: 'OMBRO ESQUERDO',   x: 262, y: 112, w: 22, h: 18 },
+      { id: 'PEITO',      label: 'PEITO',            x: 218, y: 114, w: 44, h: 24 },
+      { id: 'BARRIGA',    label: 'BARRIGA',          x: 220, y: 138, w: 40, h: 24 },
+      { id: 'BRACO_DIR',  label: 'BRAÇO DIREITO',    x: 194, y: 130, w: 20, h: 36 },
+      { id: 'BRACO_ESQ',  label: 'BRAÇO ESQUERDO',   x: 266, y: 130, w: 20, h: 36 },
+      { id: 'COXA',       label: 'COXA / PERNA',     x: 218, y: 162, w: 44, h: 24 },
+      { id: 'JOELHO_DIR', label: 'JOELHO DIREITO',   x: 216, y: 186, w: 22, h: 22 },
+      { id: 'JOELHO_ESQ', label: 'JOELHO ESQUERDO',  x: 242, y: 186, w: 22, h: 22 },
+      { id: 'PE_DIR',     label: 'PÉ DIREITO',       x: 210, y: 208, w: 26, h: 22 },
+      { id: 'PE_ESQ',     label: 'PÉ ESQUERDO',      x: 244, y: 208, w: 26, h: 22 }
+    ];
+
+    const ZONE_BY_ID = Object.fromEntries(BODY_ZONES.map(z => [z.id, z]));
+
+    // Frases de sintomas por zona (fáceis nos níveis iniciais, mais descritivas depois)
+    const SYMPTOMS = {
+      CABECA: [
+        'Ai, tenho uma dor de cabeça terrível!',
+        'Sinto a cabeça a latejar sem parar!',
+        'Estou com uma enxaqueca de rachar a cabeça!'
+      ],
+      OMBRO_ESQ: [
+        'Magoou-me o ombro esquerdo a carregar caixas!',
+        'Dei um mau jeito no ombro esquerdo!',
+        'Não consigo levantar o ombro esquerdo!'
+      ],
+      OMBRO_DIR: [
+        'Estou com uma pontada no ombro direito!',
+        'Magoou-me o ombro direito a pintar a parede!',
+        'O meu ombro direito está preso de dor!'
+      ],
+      BRACO_ESQ: [
+        'Dói-me imenso o braço esquerdo!',
+        'Levei uma pancada no braço esquerdo!',
+        'Sinto o braço esquerdo todo dorido!'
+      ],
+      BRACO_DIR: [
+        'Tenho uma dor forte no braço direito!',
+        'Esforcei demais o braço direito hoje!',
+        'Ai o meu braço direito, não aguento!'
+      ],
+      PEITO: [
+        'Sinto um aperto e dor aqui no peito!',
+        'Estou com uma pontada forte no peito!',
+        'Ai, dói-me o peito quando respiro fundo!'
+      ],
+      BARRIGA: [
+        'Comi demais e estou com dor de barriga!',
+        'Ai, tenho umas cólicas horríveis na barriga!',
+        'A minha barriga está às voltas, ajude-me!'
+      ],
+      COXA: [
+        'Dei um estiramento muscular na coxa!',
+        'Ai, tenho uma cãibra terrível na coxa!',
+        'Dói-me imenso a parte de cima da perna!'
+      ],
+      JOELHO_ESQ: [
+        'Dei um mau jeito no joelho esquerdo ao correr!',
+        'O meu joelho esquerdo está inchado e dói!',
+        'Ai, bati com o joelho esquerdo nas escadas!'
+      ],
+      JOELHO_DIR: [
+        'Torci o joelho direito a jogar à bola!',
+        'O meu joelho direito estala e dói muito!',
+        'Ai, não consigo dobrar o joelho direito!'
+      ],
+      PE_ESQ: [
+        'Torci o pé esquerdo no passeio!',
+        'Pisei um prego quase com o pé esquerdo!',
+        'Ai, o meu pé esquerdo está a doer imenso!'
+      ],
+      PE_DIR: [
+        'Dei uma topada horrível com o pé direito!',
+        'Torci o pé direito a descer do autocarro!',
+        'Ai, não consigo pousar o pé direito no chão!'
+      ]
+    };
+
+    const RELIEF_QUOTES = [
+      'Ufa! Obrigado, Enfermeira Rita!',
+      'Que mãos de fada! Passou logo!',
+      'Já estou como novo! Muito obrigado!',
+      'Nem doeu nada! Excelente enfermeira!',
+      'Maravilha! Já posso voltar para casa!'
+    ];
+
+    const WRONG_QUOTES = [
+      'AI! Aí não me doía nada!',
+      'UI! Enganou-se no sítio, Enfermeira!',
+      'SOCORRO! Essa picada foi no sítio errado!'
+    ];
+
+    // =========================================================================
+    // 3. LISTA DE PACIENTES ÚNICOS EM PIXEL ART
+    // =========================================================================
+    const PATIENTS = [
+      { name: 'Sr. Manuel',      skin: '#f1c27d', hair: '#cbd5e1', shirt: '#3b82f6', pants: '#1e293b', shoes: '#451a03', accessory: 'mustache' },
+      { name: 'Dona Maria',      skin: '#ffdbac', hair: '#94a3b8', shirt: '#ec4899', pants: '#4c1d95', shoes: '#1f2937', accessory: 'glasses' },
+      { name: 'Jovem Tiago',     skin: '#f1c27d', hair: '#451a03', shirt: '#22c55e', pants: '#1d4ed8', shoes: '#f8fafc', accessory: 'cap' },
+      { name: 'Avó Rosa',        skin: '#ffdbac', hair: '#e2e8f0', shirt: '#a855f7', pants: '#312e81', shoes: '#334155', accessory: 'bun' },
+      { name: 'Atleta Bruno',    skin: '#c68642', hair: '#1e293b', shirt: '#ef4444', pants: '#0f172a', shoes: '#facc15', accessory: 'headband' },
+      { name: 'Chefe Carlos',    skin: '#e0ac69', hair: '#334155', shirt: '#f8fafc', pants: '#0f172a', shoes: '#020617', accessory: 'chefhat' },
+      { name: 'D. Amélia',       skin: '#ffdbac', hair: '#78350f', shirt: '#14b8a6', pants: '#1e293b', shoes: '#be123c', accessory: 'glasses' },
+      { name: 'Estudante Sofia', skin: '#f1c27d', hair: '#b45309', shirt: '#facc15', pants: '#3b82f6', shoes: '#ec4899', accessory: 'ponytail' },
+      { name: 'Carpinteiro Zé',  skin: '#e0ac69', hair: '#27272a', shirt: '#f97316', pants: '#1e3a8a', shoes: '#78350f', accessory: 'beard' },
+      { name: 'Cantora Inês',    skin: '#c68642', hair: '#111827', shirt: '#d946ef', pants: '#18181b', shoes: '#f43f5e', accessory: 'star' }
+    ];
+
+    // =========================================================================
+    // 4. RETRATO PIXEL ART DA ENFERMEIRA RITA (Padrão) + UPLOAD DE FOTO
+    // =========================================================================
+    function createDefaultRitaSVG() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect width="16" height="16" fill="#0f172a"/>
+        <rect x="4" y="1" width="8" height="3" fill="#ffffff"/>
+        <rect x="7" y="1" width="2" height="3" fill="#f43f5e"/>
+        <rect x="6" y="2" width="4" height="1" fill="#f43f5e"/>
+        <rect x="3" y="4" width="10" height="3" fill="#78350f"/>
+        <rect x="3" y="6" width="2" height="6" fill="#78350f"/>
+        <rect x="11" y="6" width="2" height="6" fill="#78350f"/>
+        <rect x="5" y="5" width="6" height="6" fill="#ffdbac"/>
+        <rect x="6" y="7" width="1" height="1" fill="#0f172a"/>
+        <rect x="9" y="7" width="1" height="1" fill="#0f172a"/>
+        <rect x="7" y="9" width="2" height="1" fill="#f43f5e"/>
+        <rect x="4" y="11" width="8" height="5" fill="#14b8a6"/>
+        <rect x="6" y="11" width="4" height="2" fill="#ffffff"/>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    let ritaAvatarSrc = createDefaultRitaSVG();
+
+    function renderRitaAvatars() {
+      const html = `<img src="${ritaAvatarSrc}" alt="Enfermeira Rita" />`;
+      document.getElementById('menuAvatarBox').innerHTML = html;
+      document.getElementById('hudAvatarBox').innerHTML = html;
+    }
+
+    // =========================================================================
+    // 5. ESTADO DO JOGO E ELEMENTOS DOM
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const BASE_W = 480;
+    const BASE_H = 270;
+
+    const hudLevel = document.getElementById('hudLevel');
+    const hudPatient = document.getElementById('hudPatient');
+    const hudScore = document.getElementById('hudScore');
+    const hudHighScore = document.getElementById('hudHighScore');
+    const timerBar = document.getElementById('timerBar');
+    const timerText = document.getElementById('timerText');
+    const targetDisplay = document.getElementById('targetDisplay');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const winOverlay = document.getElementById('winOverlay');
+    const loseOverlay = document.getElementById('loseOverlay');
+
+    const STORAGE_KEY = 'enfermeira_rita_clinica_highscore_v1';
+    let highScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+
+    const state = {
+      mode: 'MENU', // MENU, PLAYING, INJECTING, WIN, LOSE
+      level: 1,
+      score: 0,
+      patient: PATIENTS[0],
+      targetZoneId: 'CABECA',
+      complaintText: '',
+      patientMood: 'pain', // pain, happy, shocked
+
+      maxTime: 12.0,
+      timeLeft: 12.0,
+      lastUrgentSec: 4,
+
+      // Posição da seringa (coordenadas lógicas 480x270)
+      cursorX: 240,
+      cursorY: 145,
+      hoveredZone: null,
+      injectAnim: 0, // 0..1 animação de empurrar a seringa
+
+      // Efeitos visuais
+      clock: 0,
+      shakeTimer: 0,
+      flashColor: null,
+      flashTimer: 0,
+      particles: [],
+      floatingTexts: [],
+
+      // Teclas premidas para movimento fluido por teclado
+      keys: { up: false, down: false, left: false, right: false }
+    };
+
+    // =========================================================================
+    // 6. REDIMENSIONAMENTO DO CANVAS
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 7. PROGRESSÃO DE TEMPO E LÓGICA DE NÍVEL
+    // =========================================================================
+    function getLevelTime(level) {
+      const table = [12.0, 10.0, 8.5, 7.5, 6.5, 5.5, 4.5, 3.8, 3.2, 2.8];
+      if (level <= table.length) return table[level - 1];
+      return Math.max(2.0, 2.8 - (level - table.length) * 0.15);
+    }
+
+    function updateHUD() {
+      hudLevel.textContent = state.level;
+      hudPatient.textContent = state.patient ? state.patient.name : '---';
+      hudScore.textContent = state.score;
+      hudHighScore.textContent = highScore;
+    }
+
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 30 + Math.random() * 75;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          life: 0.5 + Math.random() * 0.35,
+          maxLife: 0.85,
+          size: 2 + Math.floor(Math.random() * 3),
+          color
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color = '#4ade80') {
+      state.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.0,
+        maxLife: 1.0
+      });
+    }
+
+    function setupLevel(levelNum) {
+      state.level = levelNum;
+      state.mode = 'PLAYING';
+      state.patient = PATIENTS[(levelNum - 1) % PATIENTS.length];
+
+      // Escolher zona da dor aleatória
+      const zone = BODY_ZONES[Math.floor(Math.random() * BODY_ZONES.length)];
+      state.targetZoneId = zone.id;
+
+      // Escolher descrição de acordo com a dificuldade
+      const list = SYMPTOMS[zone.id];
+      state.complaintText = list[Math.floor(Math.random() * list.length)];
+      state.patientMood = 'pain';
+
+      state.maxTime = getLevelTime(levelNum);
+      state.timeLeft = state.maxTime;
+      state.lastUrgentSec = 4;
+      state.injectAnim = 0;
+      state.particles = [];
+      state.floatingTexts = [];
+
+      // Centrar seringa inicialmente ao lado do paciente
+      state.cursorX = 330;
+      state.cursorY = 150;
+
+      startOverlay.classList.add('hidden');
+      winOverlay.classList.add('hidden');
+      loseOverlay.classList.add('hidden');
+      canvas.classList.add('playing-cursor');
+
+      updateHUD();
+    }
+
+    function startNewGame() {
+      audio.click();
+      state.score = 0;
+      setupLevel(1);
+    }
+
+    function getZoneAt(x, y) {
+      for (const z of BODY_ZONES) {
+        if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
+          return z;
+        }
+      }
+      return null;
+    }
+
+    function performInjection() {
+      if (state.mode !== 'PLAYING') return;
+
+      // Em níveis 6+, aplicar o ligeiro tremor da seringa no ponto exato da picada
+      const jitter = getSyringeJitter();
+      const hitX = state.cursorX + jitter.x;
+      const hitY = state.cursorY + jitter.y;
+
+      const hitZone = getZoneAt(hitX, hitY);
+      audio.syringe();
+      state.injectAnim = 1.0;
+
+      if (hitZone && hitZone.id === state.targetZoneId) {
+        // ACERTOU!
+        state.mode = 'INJECTING';
+        state.patientMood = 'happy';
+        const relief = RELIEF_QUOTES[Math.floor(Math.random() * RELIEF_QUOTES.length)];
+        state.complaintText = relief;
+
+        const basePts = 150 + state.level * 50;
+        const timeBonus = Math.round((state.timeLeft / state.maxTime) * 150);
+        state.score += basePts + timeBonus;
+
+        if (state.score > highScore) {
+          highScore = state.score;
+          localStorage.setItem(STORAGE_KEY, String(highScore));
+        }
+
+        spawnParticles(hitX, hitY, '#4ade80', 18);
+        spawnParticles(hitX, hitY, '#facc15', 10);
+        spawnFloatingText(hitX, hitY - 12, 'CURADO! +' + (basePts + timeBonus), '#4ade80');
+        audio.win();
+        updateHUD();
+
+        setTimeout(() => {
+          if (state.mode !== 'INJECTING') return;
+          state.mode = 'WIN';
+          canvas.classList.remove('playing-cursor');
+          document.getElementById('winQuote').textContent = `"${relief}"`;
+          document.getElementById('winPoints').textContent = `+${basePts}`;
+          document.getElementById('winTimeBonus').textContent = `+${timeBonus}`;
+          document.getElementById('winTotal').textContent = state.score;
+          winOverlay.classList.remove('hidden');
+        }, 750);
+      } else {
+        // ERROU O SÍTIO!
+        const wrongMsg = WRONG_QUOTES[Math.floor(Math.random() * WRONG_QUOTES.length)];
+        triggerLevelLost(wrongMsg, hitX, hitY);
+      }
+    }
+
+    function triggerLevelLost(reasonText, fxX = 240, fxY = 140) {
+      state.mode = 'INJECTING';
+      state.patientMood = 'shocked';
+      state.complaintText = reasonText;
+      state.shakeTimer = 0.4;
+      state.flashColor = 'rgba(244, 63, 94, 0.32)';
+      state.flashTimer = 0.25;
+
+      spawnParticles(fxX, fxY, '#f43f5e', 16);
+      spawnFloatingText(fxX, fxY - 12, 'AI!! ERRO!', '#f43f5e');
+      audio.lose();
+
+      setTimeout(() => {
+        state.mode = 'LOSE';
+        canvas.classList.remove('playing-cursor');
+        document.getElementById('loseReason').textContent = `"${reasonText}"`;
+        document.getElementById('loseCorrectZone').textContent = ZONE_BY_ID[state.targetZoneId].label;
+        document.getElementById('loseLevel').textContent = state.level;
+        document.getElementById('loseScore').textContent = state.score;
+        loseOverlay.classList.remove('hidden');
+      }, 700);
+    }
+
+    function getSyringeJitter() {
+      if (state.level < 6 || state.mode !== 'PLAYING') return { x: 0, y: 0 };
+      const amp = Math.min(4.5, 1.4 + (state.level - 6) * 0.6);
+      return {
+        x: Math.sin(state.clock * 19) * amp,
+        y: Math.cos(state.clock * 23) * amp
+      };
+    }
+
+    // =========================================================================
+    // 8. DESENHO PIXEL ART NO CANVAS
+    // =========================================================================
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawClinicBackground() {
+      // Parede do consultório
+      px(0, 0, BASE_W, 195, '#cbd5e1');
+      px(0, 120, BASE_W, 75, '#94a3b8');
+      px(0, 118, BASE_W, 4, '#14b8a6'); // Faixa clínica verde-água
+
+      // Janela à esquerda
+      px(24, 58, 66, 52, '#334155');
+      px(28, 62, 58, 44, '#7dd3fc');
+      px(55, 62, 4, 44, '#334155');
+      px(28, 82, 58, 4, '#334155');
+
+      // Armário de medicamentos à direita
+      px(382, 68, 72, 92, '#f8fafc');
+      px(384, 70, 68, 88, '#e2e8f0');
+      px(392, 82, 52, 4, '#94a3b8');
+      px(392, 108, 52, 4, '#94a3b8');
+      px(392, 134, 52, 4, '#94a3b8');
+      // Frascos coloridos
+      px(398, 72, 8, 10, '#f43f5e');
+      px(412, 74, 8, 8, '#3b82f6');
+      px(428, 70, 10, 12, '#14b8a6');
+      px(402, 98, 10, 10, '#facc15');
+      px(422, 96, 8, 12, '#a855f7');
+
+      // Cruz vermelha na parede
+      px(116, 72, 24, 24, '#f8fafc');
+      px(125, 76, 6, 16, '#f43f5e');
+      px(120, 81, 16, 6, '#f43f5e');
+
+      // Chão de azulejos
+      px(0, 195, BASE_W, 75, '#e2e8f0');
+      for (let gx = 0; gx < BASE_W; gx += 32) {
+        px(gx, 195, 2, 75, '#cbd5e1');
+      }
+      for (let gy = 195; gy < BASE_H; gy += 24) {
+        px(0, gy, BASE_W, 2, '#cbd5e1');
+      }
+
+      // Marquesa / Tapete clínico atrás do paciente
+      px(176, 224, 128, 18, '#0f766e');
+      px(180, 226, 120, 14, '#14b8a6');
+    }
+
+    function drawSpeechBubble() {
+      if (!state.complaintText) return;
+      const bx = 26;
+      const by = 10;
+      const bw = 428;
+      const bh = 38;
+
+      // Sombra e moldura pixelizada
+      px(bx + 3, by + 3, bw, bh, 'rgba(0,0,0,0.35)');
+      px(bx, by, bw, bh, '#0f172a');
+      px(bx + 3, by + 3, bw - 6, bh - 6, '#ffffff');
+      // Ponta do balão apontada ao paciente
+      px(234, by + bh, 12, 8, '#0f172a');
+      px(236, by + bh - 2, 8, 6, '#ffffff');
+
+      // Texto (quebrado em até 2 linhas se necessário)
+      ctx.fillStyle = state.patientMood === 'shocked' ? '#be123c' : (state.patientMood === 'happy' ? '#0f766e' : '#0f172a');
+      ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+
+      const words = state.complaintText.split(' ');
+      let line1 = '';
+      let line2 = '';
+      for (const w of words) {
+        if ((line1 + ' ' + w).trim().length <= 44) {
+          line1 = (line1 + ' ' + w).trim();
+        } else {
+          line2 = (line2 + ' ' + w).trim();
+        }
+      }
+
+      if (line2) {
+        ctx.fillText(line1, BASE_W / 2, by + 17);
+        ctx.fillText(line2, BASE_W / 2, by + 30);
+      } else {
+        ctx.fillText(line1, BASE_W / 2, by + 23);
+      }
+    }
+
+    function drawPatient() {
+      const p = state.patient;
+      const breathe = Math.sin(state.clock * 4) * 1;
+      const yOff = state.patientMood === 'shocked' ? Math.sin(state.clock * 35) * 2 : breathe;
+
+      // Sombra no chão
+      px(206, 224, 68, 8, 'rgba(0,0,0,0.22)');
+
+      // Pés / Sapatos
+      px(212, 214, 22, 12, p.shoes); // Pé Direito
+      px(246, 214, 22, 12, p.shoes); // Pé Esquerdo
+
+      // Pernas (calças + joelhos)
+      px(218, 162, 20, 52, p.pants); // Perna Direita
+      px(242, 162, 20, 52, p.pants); // Perna Esquerda
+      // Detalhe dos joelhos
+      px(220, 190, 16, 4, 'rgba(255,255,255,0.18)');
+      px(244, 190, 16, 4, 'rgba(255,255,255,0.18)');
+
+      // Tronco (Peito + Barriga)
+      px(214, 114 + yOff, 52, 48, p.shirt);
+      // Cinto / divisão da barriga
+      px(214, 156 + yOff, 52, 6, '#0f172a');
+      px(236, 156 + yOff, 8, 6, '#facc15');
+
+      // Ombros e Braços
+      px(196, 114 + yOff, 18, 22, p.shirt); // Ombro Direito
+      px(266, 114 + yOff, 18, 22, p.shirt); // Ombro Esquerdo
+      px(196, 136 + yOff, 16, 28, p.skin);  // Braço Direito
+      px(268, 136 + yOff, 16, 28, p.skin);  // Braço Esquerdo
+
+      // Pescoço
+      px(232, 108 + yOff, 16, 8, p.skin);
+
+      // Cabeça
+      px(222, 80 + yOff, 36, 30, p.skin);
+      // Cabelo base
+      px(220, 76 + yOff, 40, 10, p.hair);
+      px(220, 82 + yOff, 4, 10, p.hair);
+      px(256, 82 + yOff, 4, 10, p.hair);
+
+      // Acessórios únicos por paciente
+      if (p.accessory === 'cap') {
+        px(218, 72 + yOff, 44, 8, '#1d4ed8');
+        px(214, 78 + yOff, 22, 4, '#1e3a8a');
+      } else if (p.accessory === 'chefhat') {
+        px(222, 62 + yOff, 36, 16, '#ffffff');
+        px(226, 58 + yOff, 28, 6, '#ffffff');
+      } else if (p.accessory === 'headband') {
+        px(220, 82 + yOff, 40, 5, '#facc15');
+      } else if (p.accessory === 'bun') {
+        px(232, 68 + yOff, 16, 10, p.hair);
+      } else if (p.accessory === 'ponytail') {
+        px(258, 82 + yOff, 8, 20, p.hair);
+      } else if (p.accessory === 'glasses') {
+        px(226, 90 + yOff, 10, 7, '#0f172a');
+        px(244, 90 + yOff, 10, 7, '#0f172a');
+        px(228, 92 + yOff, 6, 3, '#bae6fd');
+        px(246, 92 + yOff, 6, 3, '#bae6fd');
+        px(236, 92 + yOff, 8, 2, '#0f172a');
+      } else if (p.accessory === 'mustache') {
+        px(232, 100 + yOff, 16, 4, p.hair);
+      } else if (p.accessory === 'beard') {
+        px(224, 100 + yOff, 32, 10, p.hair);
+      } else if (p.accessory === 'star') {
+        px(237, 126 + yOff, 6, 6, '#facc15');
+      }
+
+      // Expressão Facial
+      if (p.accessory !== 'glasses') {
+        if (state.patientMood === 'shocked') {
+          px(229, 90 + yOff, 5, 5, '#ffffff');
+          px(246, 90 + yOff, 5, 5, '#ffffff');
+          px(231, 92 + yOff, 2, 2, '#000000');
+          px(248, 92 + yOff, 2, 2, '#000000');
+        } else {
+          px(230, 91 + yOff, 3, 4, '#0f172a');
+          px(247, 91 + yOff, 3, 4, '#0f172a');
+        }
+      }
+
+      // Boca
+      if (state.patientMood === 'happy') {
+        px(234, 102 + yOff, 12, 3, '#0f172a');
+        px(236, 104 + yOff, 8, 2, '#f43f5e');
+      } else if (state.patientMood === 'shocked') {
+        px(235, 100 + yOff, 10, 7, '#991b1b');
+      } else {
+        // Expressão de dor
+        px(234, 103 + yOff, 12, 2, '#0f172a');
+        px(232, 105 + yOff, 3, 2, '#0f172a');
+        px(245, 105 + yOff, 3, 2, '#0f172a');
+      }
+
+      // Ajuda visual subtil APENAS nos níveis 1 e 2 (halo vermelho a piscar na zona da dor)
+      if (state.mode === 'PLAYING' && state.level <= 2) {
+        const tz = ZONE_BY_ID[state.targetZoneId];
+        const pulse = 0.22 + Math.abs(Math.sin(state.clock * 7)) * 0.35;
+        ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+        ctx.fillRect(tz.x, tz.y, tz.w, tz.h);
+        ctx.strokeStyle = `rgba(254, 205, 211, ${pulse + 0.25})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tz.x + 1, tz.y + 1, tz.w - 2, tz.h - 2);
+      }
+
+      // Destaque subtil na zona onde a seringa está a apontar
+      if (state.mode === 'PLAYING' && state.hoveredZone) {
+        const hz = state.hoveredZone;
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(hz.x + 1, hz.y + 1, hz.w - 2, hz.h - 2);
+      }
+    }
+
+    // Desenho da Seringa Pixel Art (a ponta da agulha fica exatamente em cursorX, cursorY)
+    function drawSyringe() {
+      if (state.mode !== 'PLAYING' && state.mode !== 'INJECTING') return;
+
+      const jitter = getSyringeJitter();
+      const push = state.injectAnim * 8;
+      const sx = state.cursorX + jitter.x - push * 0.5;
+      const sy = state.cursorY + jitter.y - push * 0.5;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      // Mira subtil na ponta da agulha
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.9)';
+      ctx.fillRect(-1, -1, 3, 3);
+
+      // Rodar a seringa 45 graus para parecer que a enfermeira a segura
+      ctx.rotate(-Math.PI / 4);
+
+      // Agulha metálica (começa em 0,0)
+      px(0, -1, 12, 2, '#e2e8f0');
+      px(10, -2, 3, 4, '#64748b');
+
+      // Corpo da seringa (tubo transparente + líquido verde/ciano)
+      px(13, -5, 22, 10, '#f8fafc');
+      px(14, -4, 20, 8, '#bae6fd');
+      // Líquido no interior (diminui ao injetar)
+      const liqW = Math.max(2, Math.round(16 * (1 - state.injectAnim * 0.8)));
+      px(14, -3, liqW, 6, '#14b8a6');
+      // Marcas de medição
+      px(18, -4, 1, 3, '#0f172a');
+      px(23, -4, 1, 3, '#0f172a');
+      px(28, -4, 1, 3, '#0f172a');
+
+      // Rebordo e êmbolo
+      px(35, -7, 3, 14, '#cbd5e1');
+      const plungerX = 38 - Math.round(state.injectAnim * 8);
+      px(plungerX, -2, 10, 4, '#94a3b8');
+      px(plungerX + 10, -6, 3, 12, '#f43f5e');
+
+      ctx.restore();
+    }
+
+    function drawParticlesAndTexts() {
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        px(p.x, p.y, p.size, p.size, p.color);
+      }
+      ctx.globalAlpha = 1;
+
+      for (const ft of state.floatingTexts) {
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#020617';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // =========================================================================
+    // 9. LOOP PRINCIPAL (UPDATE + RENDER)
+    // =========================================================================
+    let lastTime = 0;
+
+    function update(dt) {
+      state.clock += dt;
+
+      if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+      if (state.flashTimer > 0) state.flashTimer = Math.max(0, state.flashTimer - dt);
+      if (state.injectAnim > 0) state.injectAnim = Math.max(0, state.injectAnim - dt * 3.5);
+
+      // Movimento da seringa por teclado
+      if (state.mode === 'PLAYING') {
+        const speed = 190;
+        if (state.keys.left) state.cursorX -= speed * dt;
+        if (state.keys.right) state.cursorX += speed * dt;
+        if (state.keys.up) state.cursorY -= speed * dt;
+        if (state.keys.down) state.cursorY += speed * dt;
+
+        state.cursorX = Math.max(10, Math.min(BASE_W - 10, state.cursorX));
+        state.cursorY = Math.max(52, Math.min(BASE_H - 10, state.cursorY));
+
+        const jitter = getSyringeJitter();
+        state.hoveredZone = getZoneAt(state.cursorX + jitter.x, state.cursorY + jitter.y);
+
+        if (state.hoveredZone) {
+          targetDisplay.textContent = `ALVO: ${state.hoveredZone.label}`;
+          targetDisplay.classList.add('locked');
+        } else {
+          targetDisplay.textContent = 'ALVO: APONTA AO PACIENTE';
+          targetDisplay.classList.remove('locked');
+        }
+
+        // Temporizador
+        state.timeLeft -= dt;
+        const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+        timerBar.style.width = pct + '%';
+        timerText.textContent = `TEMPO RESTANTE: ${Math.max(0, state.timeLeft).toFixed(1)}s`;
+
+        timerBar.classList.remove('warning', 'danger');
+        if (state.timeLeft <= 3.0) {
+          timerBar.classList.add('danger');
+          const sec = Math.ceil(state.timeLeft);
+          if (sec < state.lastUrgentSec && sec > 0) {
+            state.lastUrgentSec = sec;
+            audio.urgentBeep();
+          }
+        } else if (pct < 55) {
+          timerBar.classList.add('warning');
+        }
+
+        if (state.timeLeft <= 0) {
+          triggerLevelLost('Demoraste muito tempo! Ai que dor!');
+        }
+      }
+
+      // Partículas
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 150 * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      // Textos flutuantes
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 24 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      const scaleX = canvas.width / BASE_W;
+      const scaleY = canvas.height / BASE_H;
+      ctx.scale(scaleX, scaleY);
+
+      if (state.shakeTimer > 0) {
+        const mag = 4;
+        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+      }
+
+      drawClinicBackground();
+      drawPatient();
+      drawSpeechBubble();
+      drawParticlesAndTexts();
+      drawSyringe();
+
+      if (state.flashTimer > 0 && state.flashColor) {
+        ctx.fillStyle = state.flashColor;
+        ctx.fillRect(0, 0, BASE_W, BASE_H);
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 10. EVENTOS DE RATO, TOQUE, TECLADO E BOTÕES
+    // =========================================================================
+    function updateCursorFromClient(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * BASE_W;
+      const y = ((clientY - rect.top) / rect.height) * BASE_H;
+      state.cursorX = Math.max(0, Math.min(BASE_W, x));
+      state.cursorY = Math.max(0, Math.min(BASE_H, y));
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (state.mode !== 'PLAYING') return;
+      updateCursorFromClient(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (state.mode !== 'PLAYING') return;
+      updateCursorFromClient(e.clientX, e.clientY);
+      performInjection();
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (state.mode !== 'PLAYING') return;
+      e.preventDefault();
+      const t = e.touches[0];
+      updateCursorFromClient(t.clientX, t.clientY);
+      performInjection();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (state.mode !== 'PLAYING') return;
+      e.preventDefault();
+      const t = e.touches[0];
+      updateCursorFromClient(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
+
+      if ((e.code === 'Space' || e.code === 'Enter') && state.mode === 'PLAYING') {
+        performInjection();
+      } else if (e.code === 'Enter' && state.mode === 'MENU') {
+        startNewGame();
+      } else if (e.code === 'Enter' && state.mode === 'WIN') {
+        audio.click();
+        setupLevel(state.level + 1);
+      } else if (e.code === 'Enter' && state.mode === 'LOSE') {
+        audio.click();
+        setupLevel(state.level);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') state.keys.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') state.keys.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+    });
+
+    // Botões de Navegação
+    document.getElementById('btnStart').addEventListener('click', startNewGame);
+
+    document.getElementById('btnNextLevel').addEventListener('click', () => {
+      audio.click();
+      setupLevel(state.level + 1);
+    });
+
+    document.getElementById('btnRetry').addEventListener('click', () => {
+      audio.click();
+      setupLevel(state.level);
+    });
+
+    document.getElementById('btnBackMenu').addEventListener('click', () => {
+      audio.click();
+      state.mode = 'MENU';
+      loseOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+      timerBar.style.width = '100%';
+      timerBar.classList.remove('warning', 'danger');
+      timerText.textContent = 'CLÍNICA ABERTA - PRONTA PARA ATENDER!';
+      targetDisplay.textContent = 'ALVO: ---';
+      targetDisplay.classList.remove('locked');
+    });
+
+    // Upload de Foto da Enfermeira Rita
+    const photoInput = document.getElementById('photoInput');
+    document.getElementById('btnUploadPhoto').addEventListener('click', () => {
+      audio.click();
+      photoInput.click();
+    });
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        ritaAvatarSrc = ev.target.result;
+        renderRitaAvatars();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Som e CRT
+    const btnSound = document.getElementById('btnSound');
+    btnSound.addEventListener('click', () => {
+      audio.enabled = !audio.enabled;
+      btnSound.textContent = audio.enabled ? '🔊 SOM' : '🔇 MUDO';
+      btnSound.classList.toggle('active', audio.enabled);
+    });
+
+    const btnCrt = document.getElementById('btnCrt');
+    const crtOverlay = document.getElementById('crtOverlay');
+    btnCrt.addEventListener('click', () => {
+      const isOff = crtOverlay.classList.toggle('off');
+      btnCrt.classList.toggle('active', !isOff);
+    });
+
+    // Inicialização
+    window.onload = function () {
+      resizeCanvas();
+      renderRitaAvatars();
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

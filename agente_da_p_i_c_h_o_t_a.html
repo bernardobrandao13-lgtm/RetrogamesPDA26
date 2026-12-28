@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AGENTE DA P.I.C.H.O.T.A. - Jogo Retro 8-Bit</title>
+    <!-- Tipografia Retro 8-Bit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           ESTILOS GLOBAIS E ESTÉTICA ARCADE / NES
+           ========================================================= */
+        :root {
+            --bg-dark: #0e0e18;
+            --cabinet-frame: #1e2233;
+            --cabinet-border: #3a4160;
+            --accent-gold: #ffd43b;
+            --accent-blue: #339af0;
+            --accent-red: #ff4d4d;
+            --accent-green: #51cf66;
+            --text-light: #f8f9fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 30%, #1d2238 0%, #090910 100%);
+            color: var(--text-light);
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Contentor principal da máquina arcade */
+        .arcade-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 820px;
+            height: 100%;
+            max-height: 100vh;
+            padding: 8px 12px;
+            gap: 8px;
+        }
+
+        /* Barra superior com título mini e controlos (Som / CRT) */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 4px 6px;
+        }
+
+        .brand-mini {
+            font-size: clamp(9px, 1.8vw, 13px);
+            color: var(--accent-gold);
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Botões retro estilizados */
+        .retro-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(8px, 1.5vw, 11px);
+            color: #fff;
+            background: linear-gradient(180deg, #3b4b75 0%, #242e4a 100%);
+            border: 2px solid #8ea4d2;
+            border-bottom-width: 4px;
+            border-radius: 6px;
+            padding: 7px 10px;
+            cursor: pointer;
+            text-shadow: 1px 1px 0 #000;
+            box-shadow: 0 3px 0 #0b0e17;
+            transition: transform 0.08s ease, filter 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .retro-btn:hover {
+            filter: brightness(1.15);
+        }
+
+        .retro-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+            box-shadow: 0 1px 0 #0b0e17;
+        }
+
+        .retro-btn.btn-primary {
+            background: linear-gradient(180deg, #ff6b6b 0%, #c92a2a 100%);
+            border-color: #ffa8a8;
+            font-size: clamp(11px, 2.2vw, 15px);
+            padding: 12px 20px;
+        }
+
+        .retro-btn.btn-gold {
+            background: linear-gradient(180deg, #ffd43b 0%, #e67700 100%);
+            border-color: #fff3bf;
+            color: #1a1200;
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
+        }
+
+        .retro-btn.active-toggle {
+            background: linear-gradient(180deg, #40c057 0%, #2b8a3e 100%);
+            border-color: #b2f2bb;
+        }
+
+        /* Moldura do ecrã CRT */
+        .crt-bezel {
+            position: relative;
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #050508;
+            border: 5px solid var(--cabinet-border);
+            border-radius: 14px;
+            box-shadow:
+                inset 0 0 24px rgba(0,0,0,0.9),
+                0 0 0 3px #111420,
+                0 10px 30px rgba(0,0,0,0.7);
+            overflow: hidden;
+        }
+
+        /* Contentor com proporção 4:3 para o Canvas */
+        .screen-stage {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            overflow: hidden;
+        }
+
+        /* Se o ecrã for mais estreito (mobile portrait), ajustar pela largura */
+        @media (max-aspect-ratio: 4/3) {
+            .screen-stage {
+                width: 100%;
+                height: auto;
+            }
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: none; /* Mira personalizada desenhada no canvas */
+            touch-action: none;
+        }
+
+        /* Efeito opcional de Scanlines CRT */
+        .crt-scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.22) 50%
+            );
+            background-size: 100% 4px;
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45);
+            transition: opacity 0.2s ease;
+        }
+
+        .crt-scanlines.off {
+            opacity: 0;
+        }
+
+        /* Sobreposições de UI (Menu Inicial, Transição, Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            background: rgba(8, 12, 26, 0.88);
+            backdrop-filter: blur(2px);
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .logo-box {
+            border: 3px solid var(--accent-gold);
+            background: linear-gradient(180deg, #162447 0%, #0d152b 100%);
+            padding: 12px 16px;
+            border-radius: 8px;
+            box-shadow: 0 6px 0 #000, 0 0 20px rgba(255, 212, 59, 0.25);
+            margin-bottom: 10px;
+            max-width: 95%;
+        }
+
+        .logo-title {
+            font-size: clamp(14px, 3.6vw, 26px);
+            color: var(--accent-gold);
+            text-shadow: 3px 3px 0 #b30000, -1px -1px 0 #000;
+            line-height: 1.3;
+            margin: 0;
+        }
+
+        .logo-subtitle {
+            font-size: clamp(6px, 1.35vw, 9px);
+            color: #a5d8ff;
+            line-height: 1.6;
+            margin: 8px 0 0 0;
+        }
+
+        .start-agent-preview {
+            margin: 6px 0 8px 0;
+            image-rendering: pixelated;
+        }
+
+        .instructions-box {
+            background: rgba(0, 0, 0, 0.55);
+            border: 2px solid #3a4f7a;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            max-width: 92%;
+        }
+
+        .instructions-box p {
+            font-size: clamp(7px, 1.5vw, 10px);
+            line-height: 1.7;
+            margin: 3px 0;
+            color: #e9ecef;
+        }
+
+        .instructions-box .warn {
+            color: #ff8787;
+        }
+
+        .highscore-badge {
+            font-size: clamp(8px, 1.6vw, 11px);
+            color: var(--accent-green);
+            margin-bottom: 12px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        /* Banner de Transição de Ronda */
+        .round-banner {
+            background: rgba(10, 15, 35, 0.92);
+            border: 3px solid var(--accent-blue);
+            border-radius: 8px;
+            padding: 16px 24px;
+            box-shadow: 0 6px 0 #000;
+            max-width: 90%;
+        }
+
+        .round-banner h2 {
+            font-size: clamp(13px, 3vw, 22px);
+            color: var(--accent-gold);
+            margin: 0 0 10px 0;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .round-banner p {
+            font-size: clamp(8px, 1.7vw, 11px);
+            color: #d0ebff;
+            line-height: 1.7;
+            margin: 4px 0;
+        }
+
+        /* Ecrã de Game Over */
+        .gameover-card {
+            background: linear-gradient(180deg, #1b1122 0%, #0e0914 100%);
+            border: 3px solid var(--accent-red);
+            border-radius: 8px;
+            padding: 16px 20px;
+            box-shadow: 0 6px 0 #000;
+            max-width: 94%;
+        }
+
+        .gameover-title {
+            font-size: clamp(16px, 3.8vw, 26px);
+            color: var(--accent-red);
+            text-shadow: 3px 3px 0 #000;
+            margin: 0 0 12px 0;
+        }
+
+        .stat-line {
+            font-size: clamp(8px, 1.7vw, 11px);
+            margin: 8px 0;
+            color: #f1f3f5;
+            line-height: 1.5;
+        }
+
+        .rank-box {
+            margin: 12px 0 16px 0;
+            padding: 10px 12px;
+            background: rgba(255, 212, 59, 0.12);
+            border: 2px dashed var(--accent-gold);
+            border-radius: 6px;
+        }
+
+        .rank-label {
+            font-size: clamp(7px, 1.4vw, 9px);
+            color: #adb5bd;
+            margin-bottom: 6px;
+        }
+
+        .rank-name {
+            font-size: clamp(10px, 2.2vw, 14px);
+            color: var(--accent-gold);
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        /* Barra inferior de controlos fora do canvas */
+        .bottom-controls {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 4px 0;
+        }
+
+        .hint-text {
+            font-size: clamp(7px, 1.3vw, 9px);
+            color: #868e96;
+        }
+    </style>
+</head>
+<body>
+    <div class="arcade-wrapper">
+        <!-- Barra Superior -->
+        <div class="top-bar">
+            <div class="brand-mini">
+                <span>★</span>
+                <span>P.I.C.H.O.T.A. 8-BIT</span>
+            </div>
+            <div class="top-controls">
+                <button id="btnCrt" class="retro-btn active-toggle" title="Ativar/Desativar Scanlines CRT">CRT: ON</button>
+                <button id="btnMute" class="retro-btn active-toggle" title="Ativar/Desativar Som">SOM: ON</button>
+            </div>
+        </div>
+
+        <!-- Moldura CRT e Canvas -->
+        <div class="crt-bezel">
+            <div class="screen-stage" id="screenStage">
+                <!-- Canvas de resolução interna 320x240 para pixel art autêntica -->
+                <canvas id="gameCanvas" width="320" height="240"></canvas>
+                <div class="crt-scanlines" id="crtOverlay"></div>
+
+                <!-- Ecrã Inicial -->
+                <div class="overlay-screen" id="startScreen">
+                    <div class="logo-box">
+                        <h1 class="logo-title">A AGENTE DA P.I.C.H.O.T.A.</h1>
+                        <p class="logo-subtitle">Polícia de Intervenção Contra Hooligans, Oportunistas, Trapaceiros e Assaltantes</p>
+                    </div>
+                    <canvas id="agentPreviewCanvas" class="start-agent-preview" width="54" height="60" style="width:72px;height:80px;"></canvas>
+                    <div class="instructions-box">
+                        <p>CLICA OU TOCA NOS LADRÕES PARA OS PRENDER!</p>
+                        <p class="warn">CUIDADO: NÃO ACERTES NOS CIVIS INOCENTES!</p>
+                        <p>TECLA [R] OU BOTÃO PARA RECARREGAR (6 BALAS)</p>
+                    </div>
+                    <div class="highscore-badge" id="startHighScore">RECORDE: 000000</div>
+                    <button id="btnStart" class="retro-btn btn-primary">INICIAR PATRULHA</button>
+                </div>
+
+                <!-- Ecrã de Transição de Ronda -->
+                <div class="overlay-screen hidden" id="roundScreen">
+                    <div class="round-banner">
+                        <h2 id="roundBannerTitle">RONDA 1 — PREPARA-TE!</h2>
+                        <p id="roundBannerDesc">APANHA PELO MENOS 6 DE 10 LADRÕES!</p>
+                        <p id="roundBannerBonus" style="color:#51cf66;"></p>
+                    </div>
+                </div>
+
+                <!-- Ecrã de Game Over -->
+                <div class="overlay-screen hidden" id="gameOverScreen">
+                    <div class="gameover-card">
+                        <h2 class="gameover-title">FIM DE PATRULHA!</h2>
+                        <div class="stat-line" id="goReason">OS LADRÕES LEVARAM A MELHOR!</div>
+                        <div class="stat-line">PONTUAÇÃO: <span id="goScore" style="color:#ffd43b;">0</span></div>
+                        <div class="stat-line">RECORDE: <span id="goHighScore" style="color:#51cf66;">0</span></div>
+                        <div class="rank-box">
+                            <div class="rank-label">PATENTE ATRIBUÍDA:</div>
+                            <div class="rank-name" id="goRank">AGENTE ESTAGIÁRIA</div>
+                        </div>
+                        <button id="btnRestart" class="retro-btn btn-primary">JOGAR NOVAMENTE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra Inferior de Controlos -->
+        <div class="bottom-controls">
+            <button id="btnReload" class="retro-btn btn-gold">RECARREGAR [R]</button>
+            <button id="btnPause" class="retro-btn">PAUSA [P]</button>
+            <span class="hint-text">RATO/TOQUE: DISPARAR | BOTÃO DIREITO/R: RECARREGAR</span>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * =========================================================================
+     * AGENTE DA P.I.C.H.O.T.A. - Motor de Jogo Retro 8-Bit (Estilo Duck Hunt)
+     * Resolução lógica: 320x240 (4:3 NES/Arcade)
+     * =========================================================================
+     */
+    (function () {
+        'use strict';
+
+        // ---------------------------------------------------------------------
+        // 1. REFERÊNCIAS DOM E CONSTANTES
+        // ---------------------------------------------------------------------
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const W = 320;
+        const H = 240;
+        const HUD_Y = 196; // Altura onde começa a barra HUD inferior (44px de altura)
+
+        const startScreen = document.getElementById('startScreen');
+        const roundScreen = document.getElementById('roundScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const crtOverlay = document.getElementById('crtOverlay');
+
+        const btnStart = document.getElementById('btnStart');
+        const btnRestart = document.getElementById('btnRestart');
+        const btnReload = document.getElementById('btnReload');
+        const btnPause = document.getElementById('btnPause');
+        const btnMute = document.getElementById('btnMute');
+        const btnCrt = document.getElementById('btnCrt');
+
+        const startHighScoreEl = document.getElementById('startHighScore');
+        const roundBannerTitle = document.getElementById('roundBannerTitle');
+        const roundBannerDesc = document.getElementById('roundBannerDesc');
+        const roundBannerBonus = document.getElementById('roundBannerBonus');
+        const goReason = document.getElementById('goReason');
+        const goScore = document.getElementById('goScore');
+        const goHighScore = document.getElementById('goHighScore');
+        const goRank = document.getElementById('goRank');
+
+        const STORAGE_KEY = 'pichota_8bit_highscore';
+
+        // ---------------------------------------------------------------------
+        // 2. SISTEMA DE ÁUDIO RETRO 8-BIT (WEB AUDIO API)
+        // ---------------------------------------------------------------------
+        const Sound = {
+            ctx: null,
+            muted: false,
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    // Ignorar se o browser bloquear áudio
+                }
+            },
+
+            // Auxiliar para notas 8-bit simples
+            playTone(freq, duration, type = 'square', volume = 0.12, delay = 0, slideTo = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                    }
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            },
+
+            // Ruído branco para disparos
+            playNoise(duration, volume = 0.18) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1000;
+
+                    const gain = this.ctx.createGain();
+                    const now = this.ctx.currentTime;
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            },
+
+            shoot() {
+                this.init();
+                this.playNoise(0.11, 0.22);
+                this.playTone(280, 0.09, 'sawtooth', 0.14, 0, 55);
+            },
+
+            emptyClick() {
+                this.init();
+                this.playTone(900, 0.03, 'square', 0.08, 0, 500);
+            },
+
+            reload() {
+                this.init();
+                this.playTone(350, 0.05, 'square', 0.09, 0);
+                this.playTone(520, 0.06, 'square', 0.09, 0.07);
+                this.playTone(720, 0.08, 'triangle', 0.10, 0.15);
+            },
+
+            siren() {
+                this.init();
+                this.playTone(620, 0.18, 'square', 0.08, 0, 880);
+                this.playTone(880, 0.18, 'square', 0.08, 0.18, 620);
+                this.playTone(620, 0.18, 'square', 0.08, 0.36, 880);
+            },
+
+            thiefCaught(isBoss = false) {
+                this.init();
+                if (isBoss) {
+                    this.playTone(523, 0.08, 'square', 0.12, 0);
+                    this.playTone(659, 0.08, 'square', 0.12, 0.08);
+                    this.playTone(784, 0.08, 'square', 0.12, 0.16);
+                    this.playTone(1046, 0.22, 'square', 0.14, 0.24);
+                } else {
+                    this.playTone(523, 0.07, 'square', 0.11, 0);
+                    this.playTone(659, 0.07, 'square', 0.11, 0.07);
+                    this.playTone(784, 0.14, 'square', 0.12, 0.14);
+                }
+            },
+
+            thiefEscape() {
+                this.init();
+                this.playTone(440, 0.09, 'square', 0.10, 0, 330);
+                this.playTone(330, 0.12, 'square', 0.10, 0.10, 220);
+            },
+
+            civilianHit() {
+                this.init();
+                this.playTone(220, 0.16, 'sawtooth', 0.14, 0, 120);
+                this.playTone(150, 0.24, 'sawtooth', 0.14, 0.16, 80);
+            },
+
+            roundClear() {
+                this.init();
+                const notes = [523, 659, 784, 1046];
+                notes.forEach((n, i) => this.playTone(n, 0.12, 'square', 0.11, i * 0.11));
+            },
+
+            gameOver() {
+                this.init();
+                const notes = [392, 349, 311, 261];
+                notes.forEach((n, i) => this.playTone(n, 0.22, 'sawtooth', 0.12, i * 0.22));
+            }
+        };
+
+        // ---------------------------------------------------------------------
+        // 3. RENDERIZADOR DE SPRITES PIXEL ART E PALETAS
+        // ---------------------------------------------------------------------
+        function drawPixelMatrix(targetCtx, matrix, palette, x, y, scale = 2, flipX = false) {
+            const rows = matrix.length;
+            const cols = matrix[0].length;
+            for (let r = 0; r < rows; r++) {
+                const row = matrix[r];
+                for (let c = 0; c < cols; c++) {
+                    const ch = row[c];
+                    if (ch === '.' || !palette[ch]) continue;
+                    targetCtx.fillStyle = palette[ch];
+                    const drawCol = flipX ? (cols - 1 - c) : c;
+                    targetCtx.fillRect(
+                        Math.round(x + drawCol * scale),
+                        Math.round(y + r * scale),
+                        Math.ceil(scale),
+                        Math.ceil(scale)
+                    );
+                }
+            }
+        }
+
+        // Paleta e Sprites da Agente Mulher da P.I.C.H.O.T.A. (18x20)
+        // Baseada na foto: cabelo comprido castanho claro com madeixas louras/mel,
+        // pele bronzeada quente, bochechas rosadas, olhos castanhos escuros e brincos pérola
+        const AGENT_PALETTE = {
+            'N': '#132a5e', // Azul escuro farda/boné
+            'B': '#2554b0', // Azul farda
+            'G': '#ffd43b', // Dourado distintivo e divisas
+            'K': '#1a1412', // Castanho muito escuro (pala, olhos, sobrancelhas)
+            'H': '#6e563a', // Cabelo castanho claro (base/sombra)
+            'M': '#a88d68', // Cabelo mel intermédio
+            'L': '#d4be94', // Madeixas louras/mel claras
+            'S': '#e6b38a', // Pele bronzeada quente
+            'C': '#d98282', // Bochechas rosadas
+            'P': '#c96874', // Lábios rosados
+            'W': '#ffffff', // Sorriso branco / brincos pérola / brilho
+            'R': '#e03131'  // Vermelho (expressão chocada)
+        };
+
+        // Expressão 1: Feliz a festejar com grande sorriso e distintivo em destaque
+        const AGENT_HAPPY = [
+            '.....NNNNNNNN.....',
+            '....NNNGGGNNNN....',
+            '...NNNNNNNNNNNN...',
+            '...KKKKKKKKKKKK...',
+            '..HMLSSSSSSSSLMH..',
+            '..HMSKKSSSSKKSMH..',
+            '..HMSWKSSSSKWSMH..',
+            '..HMWCSSSSSSCWML..',
+            '..HMLSSWWWWSSLMH..',
+            '..HMLSSSPPPSSLMH..',
+            '..HMLHSSSSSSHLML..',
+            '..HMGGBBBBBBGGML..',
+            '.HMMLBBBBBBBBLMMG.',
+            '.HMLBBBBGGBBBBLMG.',
+            '.HMLBBBBBBBBBBML..',
+            '.HM..BBNBBBBN..ML.',
+            '.H...NNNNNNNN...L.',
+            '.....NNN..NNN.....',
+            '.....KKK..KKK.....',
+            '..................'
+        ];
+
+        // Expressão 2: Frustrada com a mão na testa quando os ladrões fogem
+        const AGENT_ANGRY = [
+            '.....NNNNNNNN.....',
+            '....NNNGGGNNNN....',
+            '...NNNNNNNNNNNN...',
+            '...KKKKKKKKKKKK...',
+            '..HMLSSSSSSSSLH...',
+            '..HMSKKSSSKKSMH...',
+            '..HMSKKSSSKKSMH...',
+            '..HMWCSSSSSSCWML..',
+            '..HMLSSSSSSSSLMH..',
+            '..HMLSSPPPPSSLMH..',
+            '..HMLHSSSSSSHLML..',
+            '..HMGGBBBBBBSGML..',
+            '.HMMLBBBBBBBSLMM..',
+            '.HMLBBBBGGBBSLMH..',
+            '.HMLBBBBBBBBBML...',
+            '.HM..BBNBBBBN..ML.',
+            '.H...NNNNNNNN...L.',
+            '.....NNN..NNN.....',
+            '.....KKK..KKK.....',
+            '..................'
+        ];
+
+        // Expressão 3: Chocada / a repreender quando atinge um civil inocente
+        const AGENT_SHOCKED = [
+            '.....NNNNNNNN.....',
+            '....NNNGGGNNNN....',
+            '...NNNNNNNNNNNN...',
+            '...KKKKKKKKKKKK...',
+            '..HMLSSSSSSSSLMH..',
+            '..HMSKKSSSSKKSMH..',
+            '..HMSWKSSSSKWSMH..',
+            '..HMWCSSSSSSCWML..',
+            '..HMLSSSRRRSSLMH..',
+            '..HMLSSSRRRSSLMH..',
+            '..HMLHSSSSSSHLML..',
+            '..HMGGBBBBBBGGML..',
+            '.SMMLBBBBBBBBLMMS.',
+            '.SMLBBBBGGBBBBLMS.',
+            '..MLBBBBBBBBBBML..',
+            '..M..BBNBBBBN..M..',
+            '.....NNNNNNNN.....',
+            '.....NNN..NNN.....',
+            '.....KKK..KKK.....',
+            '..................'
+        ];
+
+        // Ladrão Comum (14x16)
+        const THIEF_COMMON_PAL = {
+            'K': '#181820', // Gorro / Máscara
+            'G': '#495057', // Cinza gorro
+            'S': '#ffcca3', // Pele
+            'W': '#f8f9fa', // Risca branca
+            'B': '#212529', // Risca preta
+            'Y': '#d9a05b', // Saco de dinheiro
+            'E': '#ffd43b', // Símbolo €
+            'P': '#2b3a4a'  // Calças
+        };
+
+        const THIEF_COMMON = [
+            '....GGGGGG....',
+            '...KKKKKKKK...',
+            '...KKKKKKKK...',
+            '...SSSSSSSS...',
+            '..SKKKSKKKKS..',
+            '...SSSSSSSS...',
+            '....SSKKSS....',
+            '..WWWWWWWWWW..',
+            '..BBBBBBBBBB..',
+            '.SWWWWWWWWWWS.',
+            '.SBBBBBBBBBBY.',
+            '...WWWWWW..YYY',
+            '...PPPPPP..YEY',
+            '...PP..PP..YYY',
+            '...KK..KK.....',
+            '..............'
+        ];
+
+        // Ladrão Rápido (14x16) - Bandana vermelha e camisola rápida
+        const THIEF_FAST_PAL = {
+            'K': '#181820',
+            'R': '#e03131', // Vermelho
+            'S': '#ffcca3',
+            'W': '#ffffff',
+            'Y': '#ffd43b',
+            'P': '#343a40'
+        };
+
+        const THIEF_FAST = [
+            '...RRRRRRRR...',
+            '..RRRRRRRRRR..',
+            '...SSSSSSSS...',
+            '..SKKKSKKKKS..',
+            '...SSSSSSSS...',
+            '....SSWWSS....',
+            '..RRRRRRRRRR..',
+            '.SWWWWWWWWWWS.',
+            '.SRRRRRRRRRRY.',
+            '..SWWWWWWW.YYY',
+            '...PPPPPP..YYY',
+            '..PP....PP....',
+            '.KK......KK...',
+            '..............'
+        ];
+
+        // Chefe da Quadrilha (16x18) - Fato escuro, chapéu fedora, saco dourado
+        const THIEF_BOSS_PAL = {
+            'H': '#2c2c38', // Chapéu
+            'R': '#c92a2a', // Fita chapéu / gravata
+            'K': '#111118', // Fato / óculos
+            'S': '#f5cba7', // Pele
+            'W': '#ffffff', // Camisa
+            'G': '#ffd43b', // Ouro / €
+            'O': '#e67700'  // Sombra ouro
+        };
+
+        const THIEF_BOSS = [
+            '....HHHHHHHH....',
+            '...HHHHHHHHHH...',
+            '...RRRRRRRRRR...',
+            '.HHHHHHHHHHHHHH.',
+            '...SSSSSSSSSS...',
+            '..SKKKKSKKKKS...',
+            '...SSSDDDSSSS...',
+            '....SSKKKKSS....',
+            '..KKKKWWWWKKKK..',
+            '..KKKKWRRWKKKK..',
+            '.SKKKKWRRWKKKKS.',
+            '.SKKKKKKKKKKGGG.',
+            '..KKKKKKKK.GOGG.',
+            '...KKKKKK..GGGG.',
+            '...KK..KK.......',
+            '...KK..KK.......'
+        ];
+
+        // Civil 1: Senhora com sacos de compras (14x16)
+        const CIVIL_LADY_PAL = {
+            'H': '#ced4da', // Cabelo grisalho
+            'S': '#ffcca3', // Pele
+            'K': '#212529', // Olhos
+            'P': '#f06595', // Casaco rosa
+            'D': '#c2255c', // Sombra casaco
+            'B': '#4dabf7', // Saco azul
+            'G': '#51cf66', // Saco verde
+            'W': '#ffffff'
+        };
+
+        const CIVIL_LADY = [
+            '....HHHHHH....',
+            '...HHHHHHHH...',
+            '...HHSSSSHH...',
+            '...SSKSSKSS...',
+            '...SSSSSSSS...',
+            '....SSDDSS....',
+            '..PPPPPPPPPP..',
+            '.PPPPPWWPPPPP.',
+            '.SSPPPPPPPPSS.',
+            '.BBPPPPPPPPGG.',
+            '.BBDDDDDDDDGG.',
+            '.BB..PPPP..GG.',
+            '.....P..P.....',
+            '....KK..KK....'
+        ];
+
+        // Civil 2: Gato na janela (12x12)
+        const CIVIL_CAT_PAL = {
+            'O': '#ff922b', // Laranja
+            'D': '#d9480f', // Riscas
+            'W': '#fff4e6', // Peito branco
+            'K': '#111111', // Olhos
+            'P': '#ff8787'  // Nariz rosa
+        };
+
+        const CIVIL_CAT = [
+            '.OO......OO.',
+            '.OOO....OOO.',
+            '.OOOOOOOOOO.',
+            '.OOKOOOOOKOO',
+            '.OOOOPOOOOO.',
+            '..OOWWWWOO..',
+            '..ODWWWWDO..',
+            '..OOWWWWOO..',
+            '..ODDDDDDO..',
+            '...OO..OO...'
+        ];
+
+        // Desenhar pré-visualização da Agente no ecrã inicial
+        function drawStartPreview() {
+            const pCanvas = document.getElementById('agentPreviewCanvas');
+            if (!pCanvas) return;
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.imageSmoothingEnabled = false;
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            drawPixelMatrix(pCtx, AGENT_HAPPY, AGENT_PALETTE, 0, 2, 3);
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. ESTADO GLOBAL DO JOGO E CONFIGURAÇÃO DE RONDAS
+        // ---------------------------------------------------------------------
+        const Game = {
+            state: 'START', // START, ROUND_INTRO, PLAYING, WAVE_RESULT, GAME_OVER, PAUSED
+            score: 0,
+            highScore: 0,
+            round: 1,
+            lives: 3,
+            maxLives: 3,
+            ammo: 6,
+            maxAmmo: 6,
+
+            // Progresso da ronda (10 ladrões por ronda)
+            roundSlots: [], // 'pending', 'caught', 'escaped'
+            thievesSpawnedInRound: 0,
+            thievesCaughtInRound: 0,
+            shotsFiredInRound: 0,
+            shotsHitInRound: 0,
+
+            // Entidades ativas na onda
+            targets: [],
+            popups: [],      // Textos flutuantes ("PRESO!", "+100", "CUIDADO!")
+            particles: [],   // Estrelas/faíscas de impacto
+
+            // Efeitos de ecrã
+            flashAlpha: 0,
+            flashColor: '#ffffff',
+            screenShake: 0,
+            warningBannerTimer: 0,
+            warningBannerText: '',
+
+            // Agente da P.I.C.H.O.T.A. (reação estilo cão do Duck Hunt)
+            agent: {
+                active: false,
+                mood: 'happy', // 'happy' | 'angry' | 'shocked'
+                y: HUD_Y,
+                targetY: HUD_Y - 38,
+                x: W / 2 - 18,
+                timer: 0,
+                speech: ''
+            },
+
+            // Mira
+            crosshair: {
+                x: W / 2,
+                y: H / 2 - 20,
+                visible: true,
+                recoil: 0
+            },
+
+            // Temporizadores internos
+            waveTimer: 0,
+            introTimer: 0,
+            lastTime: 0,
+            elapsed: 0
+        };
+
+        // Carregar recorde
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) Game.highScore = parseInt(saved, 10) || 0;
+        } catch (e) {}
+
+        function saveHighScore() {
+            if (Game.score > Game.highScore) {
+                Game.highScore = Game.score;
+                try {
+                    localStorage.setItem(STORAGE_KEY, String(Game.highScore));
+                } catch (e) {}
+            }
+        }
+
+        function formatScore(num) {
+            return String(Math.max(0, Math.floor(num))).padStart(6, '0');
+        }
+
+        // Pontos de aparição no cenário português
+        // type: 'window' (espreita da janela), 'cover' (atrás do muro/caixote/arbusto), 'runner' (corre pela rua)
+        const SPAWN_SPOTS = [
+            // Janelas do prédio esquerdo
+            { id: 'win_l1', type: 'window', x: 24, y: 74, w: 22, h: 26 },
+            { id: 'win_l2', type: 'window', x: 56, y: 74, w: 22, h: 26 },
+            { id: 'win_l3', type: 'window', x: 24, y: 112, w: 22, h: 26 },
+            { id: 'win_l4', type: 'window', x: 56, y: 112, w: 22, h: 26 },
+            // Janelas do Banco Tuga (centro)
+            { id: 'win_b1', type: 'window', x: 122, y: 92, w: 24, h: 28 },
+            { id: 'win_b2', type: 'window', x: 174, y: 92, w: 24, h: 28 },
+            // Janelas do prédio direito
+            { id: 'win_r1', type: 'window', x: 242, y: 74, w: 22, h: 26 },
+            { id: 'win_r2', type: 'window', x: 274, y: 74, w: 22, h: 26 },
+            { id: 'win_r3', type: 'window', x: 242, y: 112, w: 22, h: 26 },
+            { id: 'win_r4', type: 'window', x: 274, y: 112, w: 22, h: 26 },
+            // Coberturas no chão (muro, caixotes do lixo, arbustos)
+            { id: 'cov_1', type: 'cover', x: 18, y: 156, w: 28, h: 28 },
+            { id: 'cov_2', type: 'cover', x: 96, y: 158, w: 28, h: 28 },
+            { id: 'cov_3', type: 'cover', x: 196, y: 158, w: 28, h: 28 },
+            { id: 'cov_4', type: 'cover', x: 272, y: 156, w: 28, h: 28 }
+        ];
+
+        // Estado das janelas (abertas quando alguém lá está)
+        const openWindows = new Set();
+
+        function getRoundConfig(round) {
+            // Mínimo de ladrões necessários para passar de ronda (de 6 até 9)
+            const required = Math.min(9, 5 + Math.ceil(round / 2));
+            // Duração visível base (diminui com as rondas)
+            const baseStay = Math.max(1.25, 3.0 - (round - 1) * 0.22);
+            // Velocidade dos corredores
+            const runSpeed = Math.min(135, 58 + (round - 1) * 10);
+            // Máximo de alvos simultâneos por onda
+            const maxSimultaneous = round === 1 ? 2 : (round <= 3 ? 2 : 3);
+            // Período do dia: 0 = Dia, 1 = Pôr-do-sol, 2 = Noite
+            const timeOfDay = (round - 1) % 3;
+            return { required, baseStay, runSpeed, maxSimultaneous, timeOfDay };
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. LÓGICA DE RONDAS, ONDAS E ALVOS
+        // ---------------------------------------------------------------------
+        function startNewGame() {
+            Sound.init();
+            Sound.siren();
+            Game.score = 0;
+            Game.round = 1;
+            Game.lives = Game.maxLives;
+            Game.targets = [];
+            Game.popups = [];
+            Game.particles = [];
+            Game.warningBannerTimer = 0;
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            beginRound(1, '');
+        }
+
+        function beginRound(roundNum, bonusMsg) {
+            Game.round = roundNum;
+            Game.roundSlots = Array(10).fill('pending');
+            Game.thievesSpawnedInRound = 0;
+            Game.thievesCaughtInRound = 0;
+            Game.shotsFiredInRound = 0;
+            Game.shotsHitInRound = 0;
+            Game.ammo = Game.maxAmmo;
+            Game.targets = [];
+            openWindows.clear();
+
+            const cfg = getRoundConfig(roundNum);
+            const periodNames = ['DIA DE PATRULHA', 'PÔR-DO-SOL NA BAIXA', 'PATRULHA NOTURNA'];
+
+            roundBannerTitle.textContent = `RONDA ${roundNum} — PREPARA-TE!`;
+            roundBannerDesc.textContent = `${periodNames[cfg.timeOfDay]} • APANHA ${cfg.required}/10 LADRÕES!`;
+            roundBannerBonus.textContent = bonusMsg || '';
+
+            Game.state = 'ROUND_INTRO';
+            Game.introTimer = 2.1;
+            roundScreen.classList.remove('hidden');
+        }
+
+        function spawnWave() {
+            const remaining = 10 - Game.thievesSpawnedInRound;
+            if (remaining <= 0) {
+                evaluateRoundEnd();
+                return;
+            }
+
+            const cfg = getRoundConfig(Game.round);
+            Game.ammo = Game.maxAmmo; // Recarga automática entre ondas
+            Game.targets = [];
+            openWindows.clear();
+
+            // Quantos ladrões nesta onda (1 a maxSimultaneous, sem exceder remaining)
+            const count = Math.min(remaining, 1 + Math.floor(Math.random() * cfg.maxSimultaneous));
+            const usedSpots = new Set();
+
+            for (let i = 0; i < count; i++) {
+                const slotIndex = Game.thievesSpawnedInRound;
+                Game.thievesSpawnedInRound++;
+
+                // Escolher tipo de ladrão
+                const roll = Math.random();
+                let kind = 'common';
+                if (Game.round >= 2 && roll < 0.14) {
+                    kind = 'boss';
+                } else if (roll < 0.42) {
+                    kind = 'fast';
+                }
+
+                // Decidir se corre na rua ou espreita de uma janela/cobertura
+                const isRunner = (kind === 'fast' && Math.random() < 0.65) || (kind === 'common' && Math.random() < 0.3);
+
+                if (isRunner) {
+                    const fromLeft = Math.random() < 0.5;
+                    const speed = cfg.runSpeed * (kind === 'fast' ? 1.35 : 1.0);
+                    Game.targets.push({
+                        slotIndex,
+                        isCivilian: false,
+                        kind,
+                        mode: 'runner',
+                        x: fromLeft ? -24 : W + 4,
+                        y: 152 + Math.floor(Math.random() * 10),
+                        w: 24,
+                        h: 28,
+                        vx: fromLeft ? speed : -speed,
+                        flipX: !fromLeft,
+                        state: 'active', // 'active' | 'caught' | 'escaped'
+                        timer: 0,
+                        maxTime: 5.5,
+                        points: kind === 'fast' ? 250 : 100
+                    });
+                } else {
+                    // Escolher spot livre
+                    const available = SPAWN_SPOTS.filter(s => !usedSpots.has(s.id));
+                    const spot = available[Math.floor(Math.random() * available.length)] || SPAWN_SPOTS[0];
+                    usedSpots.add(spot.id);
+                    if (spot.type === 'window') openWindows.add(spot.id);
+
+                    const stayTime = cfg.baseStay * (kind === 'fast' ? 0.72 : (kind === 'boss' ? 0.85 : 1.0));
+                    Game.targets.push({
+                        slotIndex,
+                        isCivilian: false,
+                        kind,
+                        mode: spot.type,
+                        spotId: spot.id,
+                        x: spot.x,
+                        baseY: spot.y,
+                        y: spot.y + 18, // Começa escondido e sobe
+                        w: kind === 'boss' ? 26 : 24,
+                        h: kind === 'boss' ? 28 : 26,
+                        vx: 0,
+                        flipX: Math.random() < 0.5,
+                        state: 'rising', // 'rising' | 'active' | 'hiding' | 'caught' | 'escaped'
+                        timer: 0,
+                        maxTime: stayTime,
+                        points: kind === 'boss' ? 500 : (kind === 'fast' ? 250 : 100)
+                    });
+                }
+            }
+
+            // Ocasionalmente gerar um Civil Inocente (35% de hipótese)
+            if (Math.random() < 0.35 + Math.min(0.2, Game.round * 0.03)) {
+                const available = SPAWN_SPOTS.filter(s => !usedSpots.has(s.id));
+                if (available.length > 0) {
+                    const spot = available[Math.floor(Math.random() * available.length)];
+                    usedSpots.add(spot.id);
+                    const isCat = spot.type === 'window' && Math.random() < 0.55;
+                    if (spot.type === 'window') openWindows.add(spot.id);
+
+                    Game.targets.push({
+                        slotIndex: -1,
+                        isCivilian: true,
+                        kind: isCat ? 'cat' : 'lady',
+                        mode: spot.type,
+                        spotId: spot.id,
+                        x: spot.x,
+                        baseY: spot.y,
+                        y: spot.y + 16,
+                        w: isCat ? 22 : 24,
+                        h: isCat ? 20 : 26,
+                        vx: 0,
+                        flipX: false,
+                        state: 'rising',
+                        timer: 0,
+                        maxTime: cfg.baseStay * 0.95,
+                        points: -200
+                    });
+                }
+            }
+
+            Game.state = 'PLAYING';
+        }
+
+        function triggerAgentReaction(caughtCount, escapedCount) {
+            Game.state = 'WAVE_RESULT';
+            Game.agent.active = true;
+            Game.agent.y = HUD_Y;
+            Game.agent.timer = 1.25;
+            Game.agent.x = W / 2 - 18;
+
+            if (escapedCount === 0 && caughtCount > 0) {
+                Game.agent.mood = 'happy';
+                const phrases = ['PRESO!', 'BOM TIRO!', 'EM NOME DA LEI!', 'P.I.C.H.O.T.A.!'];
+                Game.agent.speech = phrases[Math.floor(Math.random() * phrases.length)];
+            } else {
+                Game.agent.mood = 'angry';
+                const phrases = ['ESCAPARAM!', 'OH NÃO!', 'MAIS ATENÇÃO!'];
+                Game.agent.speech = phrases[Math.floor(Math.random() * phrases.length)];
+            }
+        }
+
+        function evaluateRoundEnd() {
+            const cfg = getRoundConfig(Game.round);
+            if (Game.thievesCaughtInRound >= cfg.required) {
+                Sound.roundClear();
+                // Calcular bónus de precisão
+                let accBonus = 0;
+                if (Game.shotsFiredInRound > 0) {
+                    const acc = Game.shotsHitInRound / Game.shotsFiredInRound;
+                    if (acc >= 0.85) accBonus = 500;
+                    else if (acc >= 0.65) accBonus = 250;
+                }
+                const perfectBonus = Game.thievesCaughtInRound === 10 ? 500 : 0;
+                const totalBonus = accBonus + perfectBonus;
+                Game.score += totalBonus;
+                saveHighScore();
+
+                let msg = '';
+                if (perfectBonus > 0) msg = `RONDA PERFEITA! +${totalBonus} PTS BÓNUS!`;
+                else if (accBonus > 0) msg = `BÓNUS DE PRECISÃO: +${accBonus} PTS!`;
+                else msg = `RONDA CONCLUÍDA!`;
+
+                beginRound(Game.round + 1, msg);
+            } else {
+                triggerGameOver(`SÓ APANHASTE ${Game.thievesCaughtInRound}/${cfg.required} LADRÕES NA RONDA ${Game.round}!`);
+            }
+        }
+
+        function getRankTitle(score) {
+            if (score >= 8000) return 'LENDA DA P.I.C.H.O.T.A.';
+            if (score >= 5000) return 'COMISSÁRIA-CHEFE';
+            if (score >= 2800) return 'SUBCOMISSÁRIA';
+            if (score >= 1200) return 'AGENTE DE PRIMEIRA';
+            return 'AGENTE ESTAGIÁRIA';
+        }
+
+        function triggerGameOver(reasonText) {
+            Game.state = 'GAME_OVER';
+            saveHighScore();
+            Sound.gameOver();
+
+            goReason.textContent = reasonText;
+            goScore.textContent = formatScore(Game.score);
+            goHighScore.textContent = formatScore(Game.highScore);
+            goRank.textContent = getRankTitle(Game.score);
+            startHighScoreEl.textContent = `RECORDE: ${formatScore(Game.highScore)}`;
+
+            roundScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. INTERAÇÃO: DISPARAR E RECARREGAR
+        // ---------------------------------------------------------------------
+        function addPopup(text, x, y, color = '#ffd43b') {
+            Game.popups.push({
+                text,
+                x: Math.max(24, Math.min(W - 24, x)),
+                y: Math.max(18, Math.min(HUD_Y - 12, y)),
+                vy: -22,
+                color,
+                life: 0.95
+            });
+        }
+
+        function spawnImpactParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+                const speed = 28 + Math.random() * 45;
+                Game.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color,
+                    size: Math.random() < 0.5 ? 2 : 3,
+                    life: 0.45 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function manualReload() {
+            if (Game.state !== 'PLAYING') return;
+            if (Game.ammo < Game.maxAmmo) {
+                Game.ammo = Game.maxAmmo;
+                Sound.reload();
+                addPopup('RECARREGADO!', W / 2, HUD_Y - 16, '#4dabf7');
+            }
+        }
+
+        function handleShoot(cx, cy) {
+            if (Game.state !== 'PLAYING') return;
+            if (cy >= HUD_Y) return; // Não disparar na barra HUD
+
+            Game.crosshair.x = cx;
+            Game.crosshair.y = cy;
+
+            if (Game.ammo <= 0) {
+                Sound.emptyClick();
+                addPopup('SEM BALAS! [R]', cx, cy - 8, '#ff8787');
+                return;
+            }
+
+            Game.ammo--;
+            Game.shotsFiredInRound++;
+            Game.crosshair.recoil = 5;
+            Game.flashAlpha = 0.65;
+            Game.flashColor = '#ffffff';
+            Game.screenShake = 3;
+            Sound.shoot();
+
+            // Verificar colisão com alvos (do mais à frente para trás)
+            let hitSomething = false;
+            for (let i = Game.targets.length - 1; i >= 0; i--) {
+                const t = Game.targets[i];
+                if (t.state === 'caught' || t.state === 'escaped') continue;
+
+                // Hitbox ligeiramente generosa para jogabilidade agradável em mobile/desktop
+                const pad = 4;
+                if (cx >= t.x - pad && cx <= t.x + t.w + pad && cy >= t.y - pad && cy <= t.y + t.h + pad) {
+                    hitSomething = true;
+
+                    if (t.isCivilian) {
+                        // Acertou num civil inocente!
+                        t.state = 'caught';
+                        t.timer = 0;
+                        Game.score = Math.max(0, Game.score - 200);
+                        Game.lives--;
+                        Game.flashAlpha = 0.75;
+                        Game.flashColor = '#ff2222';
+                        Game.screenShake = 6;
+                        Game.warningBannerText = 'CUIDADO! É UM CIVIL!';
+                        Game.warningBannerTimer = 1.6;
+                        // Reação chocada da Agente ao atingir um civil
+                        Game.agent.active = true;
+                        Game.agent.mood = 'shocked';
+                        Game.agent.y = HUD_Y;
+                        Game.agent.x = W / 2 - 18;
+                        Game.agent.timer = 1.2;
+                        Game.agent.speech = 'É UM CIVIL!';
+                        Sound.civilianHit();
+                        addPopup('-200 CIVIL!', t.x + t.w / 2, t.y, '#ff4d4d');
+                        spawnImpactParticles(cx, cy, '#ff4d4d');
+
+                        if (Game.lives <= 0) {
+                            triggerGameOver('ATINGISTE DEMASIADOS CIVIS INOCENTES!');
+                            return;
+                        }
+                    } else {
+                        // Acertou num ladrão!
+                        t.state = 'caught';
+                        t.timer = 0;
+                        Game.shotsHitInRound++;
+                        Game.score += t.points;
+                        Game.thievesCaughtInRound++;
+                        if (t.slotIndex >= 0 && t.slotIndex < 10) {
+                            Game.roundSlots[t.slotIndex] = 'caught';
+                        }
+                        saveHighScore();
+                        Sound.thiefCaught(t.kind === 'boss');
+                        addPopup(`PRESO! +${t.points}`, t.x + t.w / 2, t.y, t.kind === 'boss' ? '#ffd43b' : '#51cf66');
+                        spawnImpactParticles(cx, cy, '#ffd43b');
+                    }
+                    break;
+                }
+            }
+
+            if (!hitSomething) {
+                spawnImpactParticles(cx, cy, '#ced4da');
+            }
+        }
+
+        // Conversão de coordenadas rato/toque para 320x240
+        function getCanvasCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = W / rect.width;
+            const scaleY = H / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getCanvasCoords(e.clientX, e.clientY);
+            Game.crosshair.x = pos.x;
+            Game.crosshair.y = pos.y;
+            Game.crosshair.visible = true;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 2) {
+                e.preventDefault();
+                manualReload();
+                return;
+            }
+            if (e.button === 0) {
+                const pos = getCanvasCoords(e.clientX, e.clientY);
+                handleShoot(pos.x, pos.y);
+            }
+        });
+
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                const touch = e.touches[0];
+                const pos = getCanvasCoords(touch.clientX, touch.clientY);
+                Game.crosshair.visible = true;
+                handleShoot(pos.x, pos.y);
+            }
+        }, { passive: false });
+
+        // Teclado (R = Recarregar, P = Pausa)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'r' || e.key === 'R') {
+                manualReload();
+            } else if (e.key === 'p' || e.key === 'P') {
+                togglePause();
+            }
+        });
+
+        function togglePause() {
+            if (Game.state === 'PLAYING') {
+                Game.state = 'PAUSED';
+                btnPause.textContent = 'RETOMAR [P]';
+                btnPause.classList.add('active-toggle');
+            } else if (Game.state === 'PAUSED') {
+                Game.state = 'PLAYING';
+                btnPause.textContent = 'PAUSA [P]';
+                btnPause.classList.remove('active-toggle');
+            }
+        }
+
+        // Botões da interface
+        btnStart.addEventListener('click', startNewGame);
+        btnRestart.addEventListener('click', startNewGame);
+        btnReload.addEventListener('click', manualReload);
+        btnPause.addEventListener('click', togglePause);
+
+        btnMute.addEventListener('click', () => {
+            Sound.muted = !Sound.muted;
+            btnMute.textContent = Sound.muted ? 'SOM: OFF' : 'SOM: ON';
+            btnMute.classList.toggle('active-toggle', !Sound.muted);
+        });
+
+        btnCrt.addEventListener('click', () => {
+            const isOff = crtOverlay.classList.toggle('off');
+            btnCrt.textContent = isOff ? 'CRT: OFF' : 'CRT: ON';
+            btnCrt.classList.toggle('active-toggle', !isOff);
+        });
+
+        // ---------------------------------------------------------------------
+        // 7. ATUALIZAÇÃO DA LÓGICA (UPDATE)
+        // ---------------------------------------------------------------------
+        function update(dt) {
+            Game.elapsed += dt;
+
+            // Efeitos globais
+            if (Game.flashAlpha > 0) Game.flashAlpha = Math.max(0, Game.flashAlpha - dt * 4.5);
+            if (Game.screenShake > 0) Game.screenShake = Math.max(0, Game.screenShake - dt * 20);
+            if (Game.crosshair.recoil > 0) Game.crosshair.recoil = Math.max(0, Game.crosshair.recoil - dt * 30);
+            if (Game.warningBannerTimer > 0) Game.warningBannerTimer = Math.max(0, Game.warningBannerTimer - dt);
+
+            // Atualizar textos flutuantes
+            for (let i = Game.popups.length - 1; i >= 0; i--) {
+                const p = Game.popups[i];
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) Game.popups.splice(i, 1);
+            }
+
+            // Atualizar partículas
+            for (let i = Game.particles.length - 1; i >= 0; i--) {
+                const pt = Game.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 90 * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) Game.particles.splice(i, 1);
+            }
+
+            if (Game.state === 'ROUND_INTRO') {
+                Game.introTimer -= dt;
+                if (Game.introTimer <= 0) {
+                    roundScreen.classList.add('hidden');
+                    spawnWave();
+                }
+                return;
+            }
+
+            if (Game.state === 'WAVE_RESULT') {
+                Game.agent.timer -= dt;
+                // Subir e descer o Agente no fundo do ecrã
+                if (Game.agent.timer > 0.3) {
+                    Game.agent.y += (Game.agent.targetY - Game.agent.y) * Math.min(1, dt * 12);
+                } else {
+                    Game.agent.y += (HUD_Y + 4 - Game.agent.y) * Math.min(1, dt * 12);
+                }
+                if (Game.agent.timer <= 0) {
+                    Game.agent.active = false;
+                    spawnWave();
+                }
+                return;
+            }
+
+            if (Game.state !== 'PLAYING') return;
+
+            // Atualizar animação rápida da Agente quando reage durante a ronda (ex.: civil atingido)
+            if (Game.agent.active) {
+                Game.agent.timer -= dt;
+                if (Game.agent.timer > 0.25) {
+                    Game.agent.y += (Game.agent.targetY - Game.agent.y) * Math.min(1, dt * 14);
+                } else {
+                    Game.agent.y += (HUD_Y + 4 - Game.agent.y) * Math.min(1, dt * 14);
+                }
+                if (Game.agent.timer <= 0) {
+                    Game.agent.active = false;
+                }
+            }
+
+            // Atualizar alvos da onda atual
+            let activeThievesLeft = 0;
+            let caughtInWave = 0;
+            let escapedInWave = 0;
+
+            for (let i = 0; i < Game.targets.length; i++) {
+                const t = Game.targets[i];
+                t.timer += dt;
+
+                if (t.state === 'caught') {
+                    if (!t.isCivilian) caughtInWave++;
+                    t.y += 55 * dt; // Cai ao ser preso
+                    continue;
+                }
+
+                if (t.state === 'escaped') {
+                    if (!t.isCivilian) escapedInWave++;
+                    continue;
+                }
+
+                if (!t.isCivilian) activeThievesLeft++;
+
+                if (t.mode === 'runner') {
+                    t.x += t.vx * dt;
+                    // Pequeno salto ao correr
+                    t.bob = Math.abs(Math.sin(t.timer * 14)) * 3;
+                    if ((t.vx > 0 && t.x > W + 8) || (t.vx < 0 && t.x < -30)) {
+                        t.state = 'escaped';
+                        if (!t.isCivilian) {
+                            if (t.slotIndex >= 0) Game.roundSlots[t.slotIndex] = 'escaped';
+                            Sound.thiefEscape();
+                            addPopup('HAHA! FUGIU!', Math.max(40, Math.min(W - 40, t.x)), t.y, '#ff8787');
+                        }
+                    }
+                } else {
+                    // Alvo de janela ou cobertura
+                    if (t.state === 'rising') {
+                        t.y -= 65 * dt;
+                        if (t.y <= t.baseY) {
+                            t.y = t.baseY;
+                            t.state = 'active';
+                            t.timer = 0;
+                        }
+                    } else if (t.state === 'active') {
+                        if (t.timer >= t.maxTime) {
+                            t.state = 'hiding';
+                            t.timer = 0;
+                            if (!t.isCivilian) {
+                                Sound.thiefEscape();
+                                addPopup('HAHA!', t.x + t.w / 2, t.y - 4, '#ff8787');
+                            }
+                        }
+                    } else if (t.state === 'hiding') {
+                        t.y += 70 * dt;
+                        if (t.y >= t.baseY + 20) {
+                            t.state = 'escaped';
+                            if (t.spotId) openWindows.delete(t.spotId);
+                            if (!t.isCivilian && t.slotIndex >= 0) {
+                                Game.roundSlots[t.slotIndex] = 'escaped';
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Verificar se todos os ladrões desta onda terminaram
+            if (activeThievesLeft === 0) {
+                // Esperar um instante curto para a animação de queda
+                Game.waveTimer += dt;
+                if (Game.waveTimer >= 0.45) {
+                    Game.waveTimer = 0;
+                    triggerAgentReaction(caughtInWave, escapedInWave);
+                }
+            } else {
+                Game.waveTimer = 0;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. RENDERIZAÇÃO DO CENÁRIO PORTUGUÊS E ELEMENTOS (DRAW)
+        // ---------------------------------------------------------------------
+        function drawSky(timeOfDay) {
+            if (timeOfDay === 0) {
+                // Dia vibrante estilo NES
+                ctx.fillStyle = '#3bc9db';
+                ctx.fillRect(0, 0, W, 110);
+                ctx.fillStyle = '#66d9e8';
+                ctx.fillRect(0, 75, W, 60);
+                // Nuvens pixeladas
+                const cloudOffset = Math.floor(Game.elapsed * 6) % (W + 60);
+                drawCloud(cloudOffset - 40, 20);
+                drawCloud((cloudOffset + 140) % (W + 60) - 40, 32);
+            } else if (timeOfDay === 1) {
+                // Pôr-do-sol
+                ctx.fillStyle = '#5f3dc4';
+                ctx.fillRect(0, 0, W, 45);
+                ctx.fillStyle = '#d9480f';
+                ctx.fillRect(0, 45, W, 40);
+                ctx.fillStyle = '#ff922b';
+                ctx.fillRect(0, 85, W, 50);
+                // Sol a pôr-se
+                ctx.fillStyle = '#ffd43b';
+                ctx.fillRect(148, 36, 24, 24);
+            } else {
+                // Noite com estrelas e lua
+                ctx.fillStyle = '#0b132b';
+                ctx.fillRect(0, 0, W, 135);
+                // Estrelas a piscar
+                ctx.fillStyle = '#ffffff';
+                const stars = [[25,18],[65,30],[112,14],[188,24],[240,12],[290,28],[150,40],[45,48]];
+                stars.forEach(([sx, sy], idx) => {
+                    if (Math.floor(Game.elapsed * 3 + idx) % 3 !== 0) {
+                        ctx.fillRect(sx, sy, 2, 2);
+                    }
+                });
+                // Lua
+                ctx.fillStyle = '#fff3bf';
+                ctx.fillRect(268, 16, 16, 16);
+                ctx.fillStyle = '#0b132b';
+                ctx.fillRect(274, 16, 10, 12);
+            }
+        }
+
+        function drawCloud(x, y) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x, y + 4, 28, 8);
+            ctx.fillRect(x + 6, y, 16, 6);
+            ctx.fillStyle = '#d0ebff';
+            ctx.fillRect(x + 2, y + 10, 24, 2);
+        }
+
+        function drawPortugueseScenery(timeOfDay) {
+            drawSky(timeOfDay);
+
+            // Chão / Calçada Portuguesa
+            ctx.fillStyle = '#495057';
+            ctx.fillRect(0, 154, W, 42);
+            ctx.fillStyle = '#ced4da';
+            ctx.fillRect(0, 154, W, 12);
+            // Padrão subtil de calçada
+            ctx.fillStyle = '#adb5bd';
+            for (let cx = 0; cx < W; cx += 8) {
+                ctx.fillRect(cx, 156, 4, 2);
+                ctx.fillRect(cx + 4, 160, 4, 2);
+            }
+
+            // --- PRÉDIO ESQUERDO (Azulejo Amarelo/Ocre) ---
+            ctx.fillStyle = '#e8590c'; // Telhado de telha portuguesa
+            ctx.fillRect(10, 52, 82, 10);
+            ctx.fillStyle = '#d9480f';
+            ctx.fillRect(14, 48, 74, 4);
+            ctx.fillStyle = '#fcc419'; // Fachada amarela
+            ctx.fillRect(12, 62, 78, 92);
+            ctx.fillStyle = '#f59f00'; // Sombra lateral
+            ctx.fillRect(84, 62, 6, 92);
+
+            // --- BANCO TUGA (Centro) ---
+            ctx.fillStyle = '#dee2e6'; // Fachada pedra
+            ctx.fillRect(102, 56, 116, 98);
+            ctx.fillStyle = '#adb5bd'; // Frontão
+            ctx.fillRect(98, 50, 124, 8);
+            ctx.fillStyle = '#868e96';
+            ctx.fillRect(108, 44, 104, 6);
+            // Letreiro BANCO TUGA
+            ctx.fillStyle = '#1864ab';
+            ctx.fillRect(112, 62, 96, 14);
+            ctx.fillStyle = '#ffd43b';
+            ctx.font = '7px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('BANCO TUGA', 160, 72);
+            // Pilares
+            ctx.fillStyle = '#ced4da';
+            [106, 154, 206].forEach(px => ctx.fillRect(px, 80, 8, 74));
+            // Porta principal do banco
+            ctx.fillStyle = '#495057';
+            ctx.fillRect(148, 122, 24, 32);
+            ctx.fillStyle = '#212529';
+            ctx.fillRect(150, 124, 20, 30);
+
+            // --- PRÉDIO DIREITO (Rosa/Terracota) ---
+            ctx.fillStyle = '#e8590c';
+            ctx.fillRect(228, 52, 82, 10);
+            ctx.fillStyle = '#d9480f';
+            ctx.fillRect(232, 48, 74, 4);
+            ctx.fillStyle = '#ff8787';
+            ctx.fillRect(230, 62, 78, 92);
+            ctx.fillStyle = '#fa5252';
+            ctx.fillRect(230, 62, 6, 92);
+
+            // --- JANELAS ---
+            SPAWN_SPOTS.filter(s => s.type === 'window').forEach(win => {
+                const isOpen = openWindows.has(win.id);
+                // Moldura
+                ctx.fillStyle = '#f8f9fa';
+                ctx.fillRect(win.x - 2, win.y - 2, win.w + 4, win.h + 4);
+                // Interior
+                ctx.fillStyle = isOpen ? '#1a1b26' : (timeOfDay === 2 ? '#ffe066' : '#339af0');
+                ctx.fillRect(win.x, win.y, win.w, win.h);
+                if (!isOpen) {
+                    // Vidraça fechada
+                    ctx.fillStyle = '#f8f9fa';
+                    ctx.fillRect(win.x + win.w / 2 - 1, win.y, 2, win.h);
+                    ctx.fillRect(win.x, win.y + win.h / 2 - 1, win.w, 2);
+                } else {
+                    // Portadas abertas nas laterais
+                    ctx.fillStyle = '#2b8a3e';
+                    ctx.fillRect(win.x - 5, win.y, 4, win.h);
+                    ctx.fillRect(win.x + win.w + 1, win.y, 4, win.h);
+                }
+            });
+
+            // --- POSTES DE ILUMINAÇÃO ---
+            [94, 222].forEach(lx => {
+                ctx.fillStyle = '#212529';
+                ctx.fillRect(lx, 96, 3, 62);
+                ctx.fillRect(lx - 3, 94, 9, 4);
+                // Luz acesa à noite ou pôr-do-sol
+                ctx.fillStyle = timeOfDay >= 1 ? '#fff3bf' : '#adb5bd';
+                ctx.fillRect(lx - 2, 98, 7, 6);
+                if (timeOfDay === 2) {
+                    ctx.fillStyle = 'rgba(255, 243, 191, 0.14)';
+                    ctx.beginPath();
+                    ctx.moveTo(lx + 1, 104);
+                    ctx.lineTo(lx - 18, 162);
+                    ctx.lineTo(lx + 20, 162);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+        }
+
+        // Desenhar obstáculos em primeiro plano (muro, caixotes, arbustos) para os alvos espreitarem atrás
+        function drawForegroundCover() {
+            // Muro baixo de pedra
+            ctx.fillStyle = '#868e96';
+            ctx.fillRect(0, 174, W, 22);
+            ctx.fillStyle = '#adb5bd';
+            ctx.fillRect(0, 174, W, 4);
+            // Linhas de tijolo no muro
+            ctx.fillStyle = '#495057';
+            for (let mx = 0; mx < W; mx += 16) {
+                ctx.fillRect(mx, 178, 1, 18);
+                ctx.fillRect(mx + 8, 186, 1, 10);
+            }
+
+            // Caixote do lixo esquerdo
+            ctx.fillStyle = '#2b8a3e';
+            ctx.fillRect(14, 168, 32, 28);
+            ctx.fillStyle = '#40c057';
+            ctx.fillRect(12, 165, 36, 5);
+
+            // Arbusto centro-esquerdo
+            drawBush(92, 170);
+
+            // Arbusto centro-direito
+            drawBush(192, 170);
+
+            // Caixote do lixo direito
+            ctx.fillStyle = '#1864ab';
+            ctx.fillRect(268, 168, 32, 28);
+            ctx.fillStyle = '#339af0';
+            ctx.fillRect(266, 165, 36, 5);
+        }
+
+        function drawBush(x, y) {
+            ctx.fillStyle = '#2b8a3e';
+            ctx.fillRect(x, y + 6, 36, 20);
+            ctx.fillRect(x + 6, y, 24, 10);
+            ctx.fillStyle = '#51cf66';
+            ctx.fillRect(x + 4, y + 4, 10, 6);
+            ctx.fillRect(x + 18, y + 2, 10, 6);
+        }
+
+        function drawTarget(t) {
+            if (t.state === 'escaped') return;
+            const drawY = t.y - (t.bob || 0);
+
+            // Se estiver numa janela, recortar pela base da janela para parecer que espreita de dentro
+            ctx.save();
+            if (t.mode === 'window') {
+                const win = SPAWN_SPOTS.find(s => s.id === t.spotId);
+                if (win) {
+                    ctx.beginPath();
+                    ctx.rect(win.x - 4, win.y - 10, win.w + 8, win.h + 10);
+                    ctx.clip();
+                }
+            } else if (t.mode === 'cover') {
+                ctx.beginPath();
+                ctx.rect(0, 0, W, 174);
+                ctx.clip();
+            }
+
+            if (t.isCivilian) {
+                if (t.kind === 'cat') {
+                    drawPixelMatrix(ctx, CIVIL_CAT, CIVIL_CAT_PAL, t.x, drawY + 6, 1.8, t.flipX);
+                } else {
+                    drawPixelMatrix(ctx, CIVIL_LADY, CIVIL_LADY_PAL, t.x, drawY, 1.7, t.flipX);
+                }
+            } else {
+                if (t.kind === 'boss') {
+                    drawPixelMatrix(ctx, THIEF_BOSS, THIEF_BOSS_PAL, t.x, drawY, 1.7, t.flipX);
+                } else if (t.kind === 'fast') {
+                    drawPixelMatrix(ctx, THIEF_FAST, THIEF_FAST_PAL, t.x, drawY, 1.7, t.flipX);
+                } else {
+                    drawPixelMatrix(ctx, THIEF_COMMON, THIEF_COMMON_PAL, t.x, drawY, 1.7, t.flipX);
+                }
+            }
+            ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. BARRA HUD INFERIOR (ESTILO DUCK HUNT)
+        // ---------------------------------------------------------------------
+        function drawHUD() {
+            const cfg = getRoundConfig(Game.round);
+
+            // Fundo preto clássico
+            ctx.fillStyle = '#090b12';
+            ctx.fillRect(0, HUD_Y, W, H - HUD_Y);
+            ctx.fillStyle = '#3a4160';
+            ctx.fillRect(0, HUD_Y, W, 2);
+
+            // --- CAIXA 1: MUNIÇÕES (Esquerda) ---
+            ctx.strokeStyle = '#4dabf7';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(6, HUD_Y + 6, 62, 32);
+
+            ctx.fillStyle = '#a5d8ff';
+            ctx.font = '6px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('BALAS', 37, HUD_Y + 15);
+
+            for (let i = 0; i < Game.maxAmmo; i++) {
+                const bx = 12 + i * 9;
+                const by = HUD_Y + 21;
+                if (i < Game.ammo) {
+                    ctx.fillStyle = '#ffd43b';
+                    ctx.fillRect(bx, by + 3, 5, 9);
+                    ctx.fillStyle = '#ff922b';
+                    ctx.fillRect(bx + 1, by, 3, 3);
+                } else {
+                    ctx.fillStyle = '#2b3040';
+                    ctx.fillRect(bx, by + 3, 5, 9);
+                }
+            }
+
+            // --- CAIXA 2: PROGRESSO DA RONDA (Centro) ---
+            ctx.strokeStyle = '#51cf66';
+            ctx.strokeRect(74, HUD_Y + 6, 146, 32);
+
+            ctx.fillStyle = '#b2f2bb';
+            ctx.textAlign = 'left';
+            ctx.fillText(`RONDA ${Game.round}`, 80, HUD_Y + 15);
+
+            // Vidas (Distintivos dourados)
+            for (let v = 0; v < Game.maxLives; v++) {
+                const vx = 180 + v * 12;
+                const vy = HUD_Y + 9;
+                ctx.fillStyle = v < Game.lives ? '#ffd43b' : '#2b3040';
+                ctx.fillRect(vx + 2, vy, 4, 2);
+                ctx.fillRect(vx, vy + 2, 8, 4);
+                ctx.fillRect(vx + 2, vy + 6, 4, 2);
+            }
+
+            // 10 ícones de ladrões
+            for (let s = 0; s < 10; s++) {
+                const sx = 80 + s * 13.5;
+                const sy = HUD_Y + 22;
+                const status = Game.roundSlots[s];
+                if (status === 'caught') ctx.fillStyle = '#51cf66';
+                else if (status === 'escaped') ctx.fillStyle = '#ff4d4d';
+                else ctx.fillStyle = '#495057';
+
+                // Silhueta mini de ladrão
+                ctx.fillRect(sx + 2, sy, 6, 4);
+                ctx.fillRect(sx, sy + 4, 10, 5);
+            }
+
+            // Linha azul de mínimo necessário
+            const reqWidth = cfg.required * 13.5 - 3;
+            ctx.fillStyle = '#339af0';
+            ctx.fillRect(80, HUD_Y + 33, reqWidth, 2);
+
+            // --- CAIXA 3: PONTUAÇÃO (Direita) ---
+            ctx.strokeStyle = '#ffd43b';
+            ctx.strokeRect(226, HUD_Y + 6, 88, 32);
+
+            ctx.fillStyle = '#ffe066';
+            ctx.textAlign = 'center';
+            ctx.fillText('PONTOS', 270, HUD_Y + 15);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '8px "Press Start 2P", monospace';
+            ctx.fillText(formatScore(Game.score), 270, HUD_Y + 30);
+        }
+
+        // Mira retro personalizada
+        function drawCrosshair() {
+            if (!Game.crosshair.visible || Game.state !== 'PLAYING') return;
+            const x = Math.round(Game.crosshair.x);
+            const y = Math.round(Game.crosshair.y);
+            const r = 8 + Math.round(Game.crosshair.recoil);
+
+            ctx.strokeStyle = '#ff4d4d';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x - r - 4, y - 1, 5, 2);
+            ctx.fillRect(x + r - 1, y - 1, 5, 2);
+            ctx.fillRect(x - 1, y - r - 4, 2, 5);
+            ctx.fillRect(x - 1, y + r - 1, 2, 5);
+
+            // Ponto central
+            ctx.fillStyle = '#ff4d4d';
+            ctx.fillRect(x - 1, y - 1, 2, 2);
+        }
+
+        // ---------------------------------------------------------------------
+        // 10. CICLO DE RENDERIZAÇÃO PRINCIPAL (DRAW)
+        // ---------------------------------------------------------------------
+        function draw() {
+            ctx.save();
+
+            // Efeito de vibração do ecrã ao disparar
+            if (Game.screenShake > 0) {
+                const dx = (Math.random() - 0.5) * Game.screenShake;
+                const dy = (Math.random() - 0.5) * Game.screenShake;
+                ctx.translate(dx, dy);
+            }
+
+            const cfg = getRoundConfig(Game.round);
+            drawPortugueseScenery(cfg.timeOfDay);
+
+            // Alvos em janelas e atrás de coberturas
+            Game.targets.filter(t => t.mode !== 'runner').forEach(drawTarget);
+
+            // Agente da P.I.C.H.O.T.A. a reagir atrás do muro
+            if (Game.agent.active) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, W, 174);
+                ctx.clip();
+                let sprite = AGENT_HAPPY;
+                if (Game.agent.mood === 'angry') sprite = AGENT_ANGRY;
+                else if (Game.agent.mood === 'shocked') sprite = AGENT_SHOCKED;
+                drawPixelMatrix(ctx, sprite, AGENT_PALETTE, Game.agent.x, Game.agent.y, 2);
+                ctx.restore();
+
+                // Balão de fala
+                if (Game.agent.speech) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Game.agent.x - 16, Game.agent.y - 16, 72, 13);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(Game.agent.x - 16, Game.agent.y - 16, 72, 13);
+                    ctx.fillStyle = Game.agent.mood === 'happy' ? '#1864ab' : '#c92a2a';
+                    ctx.font = '5.5px "Press Start 2P", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(Game.agent.speech, Game.agent.x + 20, Game.agent.y - 7);
+                }
+            }
+
+            // Obstáculos de primeiro plano (muro, caixotes, arbustos)
+            drawForegroundCover();
+
+            // Alvos que correm à frente do muro
+            Game.targets.filter(t => t.mode === 'runner').forEach(drawTarget);
+
+            // Partículas de impacto
+            Game.particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+            });
+
+            // Textos flutuantes
+            Game.popups.forEach(p => {
+                ctx.font = '7px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000000';
+                ctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
+                ctx.fillStyle = p.color;
+                ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
+            });
+
+            // Aviso grande de Civil atingido
+            if (Game.warningBannerTimer > 0) {
+                ctx.fillStyle = 'rgba(201, 42, 42, 0.9)';
+                ctx.fillRect(30, 14, W - 60, 22);
+                ctx.strokeStyle = '#ffffff';
+                ctx.strokeRect(30, 14, W - 60, 22);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '8px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(Game.warningBannerText, W / 2, 28);
+            }
+
+            // Flash branco/vermelho ao disparar
+            if (Game.flashAlpha > 0) {
+                ctx.fillStyle = Game.flashColor;
+                ctx.globalAlpha = Game.flashAlpha;
+                ctx.fillRect(0, 0, W, HUD_Y);
+                ctx.globalAlpha = 1;
+            }
+
+            // Barra HUD inferior
+            drawHUD();
+
+            // Sobreposição de Pausa
+            if (Game.state === 'PAUSED') {
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillRect(0, 0, W, HUD_Y);
+                ctx.fillStyle = '#ffd43b';
+                ctx.font = '14px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSA', W / 2, HUD_Y / 2);
+            }
+
+            // Mira retro
+            drawCrosshair();
+
+            ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // 11. GAME LOOP
+        // ---------------------------------------------------------------------
+        function gameLoop(timestamp) {
+            if (!Game.lastTime) Game.lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - Game.lastTime) / 1000);
+            Game.lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Inicialização no window.onload
+        window.onload = function () {
+            startHighScoreEl.textContent = `RECORDE: ${formatScore(Game.highScore)}`;
+            drawStartPreview();
+            requestAnimationFrame(gameLoop);
+        };
+    })();
+    </script>
+</body>
+</html>

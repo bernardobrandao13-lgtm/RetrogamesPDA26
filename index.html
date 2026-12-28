@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Retro Games - PDA26 Edition</title>
+
+  <!-- Google Fonts: Press Start 2P (arcade) e Space Mono (leitura nítida) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-deep: #090917;
+      --bg-card: #13132b;
+      --neon-cyan: #00f0ff;
+      --neon-magenta: #ff00aa;
+      --neon-yellow: #ffe600;
+      --neon-lime: #39ff14;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: #f4f4ff;
+      font-family: 'Space Mono', monospace;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    body.game-active {
+      overflow: hidden;
+      height: 100dvh;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    /* Fundo animado de estrelas pixel */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Sobreposição CRT subtil opcional */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          rgba(18, 16, 16, 0) 50%,
+          rgba(0, 0, 0, 0.22) 50%
+        ),
+        radial-gradient(
+          circle at center,
+          transparent 64%,
+          rgba(0, 0, 0, 0.42) 100%
+        );
+      background-size: 100% 4px, 100% 100%;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    body.crt-enabled .crt-overlay {
+      opacity: 1;
+    }
+
+    /* Letreiro Arcade */
+    .arcade-marquee {
+      background: linear-gradient(180deg, #191438 0%, #0e0c22 100%);
+      border: 3px solid var(--neon-cyan);
+      box-shadow:
+        0 0 0 3px #090917,
+        0 0 0 5px var(--neon-magenta),
+        0 0 24px rgba(0, 240, 255, 0.28),
+        inset 0 0 20px rgba(255, 0, 170, 0.16);
+    }
+
+    .title-glow {
+      text-shadow:
+        0 0 10px rgba(0, 240, 255, 0.8),
+        3px 3px 0px #ff00aa;
+    }
+
+    @keyframes blink-retro {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.2; }
+    }
+
+    .animate-blink {
+      animation: blink-retro 1.15s steps(1, end) infinite;
+    }
+
+    /* Cartão de cartucho arcade */
+    .game-card {
+      background: linear-gradient(180deg, #191938 0%, #101024 100%);
+      border: 2px solid #2e2e60;
+      box-shadow:
+        0 4px 0 #04040e,
+        0 0 0 1px rgba(0, 240, 255, 0.12);
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) {
+      .game-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--neon-cyan);
+        box-shadow:
+          0 8px 0 #04040e,
+          0 0 18px rgba(0, 240, 255, 0.34);
+      }
+      .game-card:hover .play-pill {
+        background-color: var(--neon-lime);
+        color: #071407;
+        box-shadow: 0 0 12px rgba(57, 255, 20, 0.6);
+      }
+    }
+
+    .game-card:active {
+      transform: translateY(2px) scale(0.98);
+      border-color: var(--neon-yellow);
+      box-shadow:
+        0 1px 0 #04040e,
+        0 0 16px rgba(255, 230, 0, 0.45);
+    }
+
+    .game-card:active .play-pill {
+      background-color: var(--neon-yellow);
+      color: #121000;
+    }
+
+    /* Botões retro touch-friendly */
+    .retro-btn {
+      border: 2px solid currentColor;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+    }
+
+    /* Vista de Jogo (Arcade Cabinet View - 100dvh) */
+    #gameView {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 40;
+      background-color: #060611;
+      display: none;
+      flex-direction: column;
+    }
+
+    #gameView.active {
+      display: flex;
+    }
+
+    /* Barra superior compacta do modo jogo */
+    .cabinet-topbar {
+      background: linear-gradient(180deg, #171433 0%, #0d0b20 100%);
+      border-bottom: 2px solid var(--neon-cyan);
+      box-shadow: 0 2px 14px rgba(0, 240, 255, 0.25);
+    }
+
+    #gameFrame {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: #0a0a18;
+      display: block;
+    }
+
+    /* Spinner pixel */
+    @keyframes spin-step {
+      to { transform: rotate(360deg); }
+    }
+    .pixel-spinner {
+      width: 28px;
+      height: 28px;
+      border: 4px solid #262654;
+      border-top-color: #00f0ff;
+      border-right-color: #ff00aa;
+      border-radius: 50%;
+      animation: spin-step 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="crt-enabled selection:bg-[#ff00aa] selection:text-white">
+  <!-- Fundo estrelado -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <!-- Filtro CRT subtil opcional -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- =====================================================================
+       VISTA 1: HOMEPAGE (SELEÇÃO DE JOGOS)
+       ===================================================================== -->
+  <div id="homeView" class="relative z-10 max-w-6xl mx-auto px-3 sm:px-5 md:px-6 pb-8 pt-3 sm:pt-5 flex flex-col min-h-[100dvh]">
+
+    <!-- Barra Superior Discreta: Status + Som + CRT -->
+    <div class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-2 text-[9px] sm:text-xs text-[#00f0ff] font-pixel">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#39ff14] shadow-[0_0_8px_#39ff14]"></span>
+        <span>1P READY</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="toggleSoundBtn"
+          type="button"
+          class="retro-btn font-pixel text-[9px] sm:text-[10px] px-2.5 py-2 rounded-md bg-[#14142b] text-[#39ff14]"
+          aria-pressed="true"
+        >
+          SOM: ON
+        </button>
+        <button
+          id="toggleCrtBtn"
+          type="button"
+          class="retro-btn font-pixel text-[9px] sm:text-[10px] px-2.5 py-2 rounded-md bg-[#14142b] text-[#00f0ff]"
+          aria-pressed="true"
+        >
+          CRT: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- Cabeçalho Arcade Marquee -->
+    <header class="arcade-marquee rounded-xl px-4 py-5 sm:px-6 sm:py-7 text-center mb-5 sm:mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#ff00aa]/20 border border-[#ff00aa] text-[#ffe600] font-pixel text-[9px] sm:text-xs tracking-wider mb-3 shadow-[0_0_12px_rgba(255,0,170,0.4)]">
+        ★ PDA26 EDITION ★
+      </div>
+
+      <h1 class="font-pixel text-xl sm:text-3xl md:text-4xl text-[#00f0ff] title-glow leading-snug tracking-wide">
+        Retro Games
+      </h1>
+
+      <p class="mt-3 sm:mt-4 font-pixel text-[9px] sm:text-xs text-[#ffe600] tracking-wider animate-blink">
+        INSERT COIN • SELECT YOUR GAME
+      </p>
+    </header>
+
+    <!-- Grelha de Jogos (2 colunas telemóvel, 3 tablet, 4 desktop) -->
+    <main class="flex-1">
+      <div
+        id="gamesGrid"
+        class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5"
+        aria-label="Lista de jogos Retro Games PDA26 Edition"
+      >
+        <!-- Cartões gerados dinamicamente -->
+      </div>
+    </main>
+
+    <!-- Rodapé limpo -->
+    <footer class="mt-8 pt-4 border-t border-[#262652] text-center text-[11px] text-[#8d8db8]">
+      <span class="font-pixel text-[9px] sm:text-[10px] text-[#00f0ff]">RETRO GAMES - PDA26 EDITION</span>
+      <span class="block sm:inline sm:ml-2 mt-1 sm:mt-0">• Toca num cartucho para jogar</span>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       VISTA 2: ARCADE CABINET VIEW (JOGO NA MESMA PÁGINA - 100dvh)
+       ===================================================================== -->
+  <section id="gameView" aria-label="Área de jogo" aria-hidden="true">
+    <!-- Barra fixa compacta no topo -->
+    <div class="cabinet-topbar px-2.5 py-2 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+      <button
+        id="backHomeBtn"
+        type="button"
+        class="retro-btn font-pixel text-[9px] sm:text-[10px] px-3 py-2 rounded-md bg-[#1f1233] text-[#ffe600] hover:bg-[#2c1947] shrink-0"
+      >
+        ◀ HOMEPAGE
+      </button>
+
+      <h2
+        id="activeGameTitle"
+        class="font-pixel text-[10px] sm:text-xs text-[#00f0ff] truncate text-center flex-1 px-1"
+      >
+        A CARREGAR...
+      </h2>
+
+      <button
+        id="reloadGameBtn"
+        type="button"
+        title="Reiniciar jogo"
+        aria-label="Reiniciar jogo"
+        class="retro-btn font-pixel text-[10px] sm:text-xs px-2.5 py-1.5 rounded-md bg-[#14142b] text-[#39ff14] shrink-0"
+      >
+        ↻
+      </button>
+    </div>
+
+    <!-- Área do Iframe + Overlay de Loading -->
+    <div class="relative flex-1 flex flex-col w-full overflow-hidden">
+      <!-- Indicador de carregamento -->
+      <div
+        id="frameLoader"
+        class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#090917]/95 px-5 text-center transition-opacity duration-200"
+      >
+        <div class="pixel-spinner mb-4"></div>
+        <p class="font-pixel text-[10px] sm:text-xs text-[#00f0ff] mb-2">A CARREGAR CARTUCHO...</p>
+      </div>
+
+      <!-- Aviso caso o ficheiro do jogo não esteja acessível (ex.: modo Preview isolado) -->
+      <div
+        id="frameMissing"
+        class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#090917]/95 px-5 text-center"
+      >
+        <div class="max-w-md w-full rounded-xl border-2 border-[#ff00aa] bg-[#13132b] p-5 shadow-[0_0_24px_rgba(255,0,170,0.3)]">
+          <p class="font-pixel text-xs sm:text-sm text-[#ffe600] mb-3">CARTUCHO NÃO ENCONTRADO</p>
+          <p id="missingFileMsg" class="text-xs sm:text-sm text-[#d8d8f0] leading-relaxed mb-4">
+            Este ficheiro do jogo não está na mesma pasta que o index.html.
+          </p>
+          <p class="text-[11px] text-[#9b9bc4] leading-relaxed mb-5">
+            Se estás a testar no <strong class="text-[#00f0ff]">Preview</strong>, seleciona os teus 12 ficheiros <code>.html</code> abaixo para jogar já! Quando publicares tudo junto na mesma pasta (ex.: Netlify Drop), abrem automaticamente.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <label
+              for="localGamesInput"
+              class="retro-btn cursor-pointer font-pixel text-[9px] sm:text-[10px] px-4 py-3 rounded-md bg-[#1f1233] text-[#39ff14] w-full sm:w-auto"
+            >
+              📂 CARREGAR JOGOS (.HTML)
+            </label>
+            <input
+              id="localGamesInput"
+              type="file"
+              accept=".html,.htm"
+              multiple
+              class="hidden"
+            />
+          </div>
+          <p id="loadedCountHint" class="mt-3 font-pixel text-[8px] text-[#00f0ff] hidden"></p>
+        </div>
+      </div>
+
+      <!-- Iframe do jogo (inclui permissões de câmara para Cris - Hairstylist e Carvalho Oculista) -->
+      <iframe
+        id="gameFrame"
+        title="Jogo Retro"
+        allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; camera; microphone"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </section>
+
+  <script>
+    /* =========================================================================
+       LISTA OFICIAL DOS 12 JOGOS (LIGADOS AOS FICHEIROS HTML LOCAIS)
+       ========================================================================= */
+    const GAMES = [
+      {
+        title: "Auri Boutique",
+        url: "./auri_boutique_jogo_retro_de_moda.html",
+        coverImage: "",
+        artType: "auri"
+      },
+      {
+        title: "Pluricosmética",
+        url: "./pluricosm_tica_jogo_retro.html",
+        coverImage: "",
+        artType: "pluricosmetica"
+      },
+      {
+        title: "The Fall of Rocha",
+        url: "./the_fall_of_rocha.html",
+        coverImage: "",
+        artType: "rocha"
+      },
+      {
+        title: "Enfermeira Rita",
+        url: "./enfermeira_rita_jogo_arcade_retro.html",
+        coverImage: "",
+        artType: "rita"
+      },
+      {
+        title: "Quem quer ser milionário - Germany Edition",
+        url: "./quem_quer_ser_milion_rio_germany_edition.html",
+        coverImage: "",
+        artType: "milionario"
+      },
+      {
+        title: "Professor Shibão",
+        url: "./professor_shib_o_jogo_retro_arcade.html",
+        coverImage: "",
+        artType: "shibao"
+      },
+      {
+        title: "Agente da P.I.C.H.O.T.A.",
+        url: "./agente_da_p_i_c_h_o_t_a.html",
+        coverImage: "",
+        artType: "pichota"
+      },
+      {
+        title: "Cris - Hairstylist",
+        url: "./cris_hairstylist_jogo_retro.html",
+        coverImage: "",
+        artType: "cris"
+      },
+      {
+        title: "Que pé tens tu?",
+        url: "./que_p_tens_tu_edi_o_ortop_dica_8_bit.html",
+        coverImage: "",
+        artType: "pe"
+      },
+      {
+        title: "Mais um dia no Ikone",
+        url: "./mais_um_dia_no_ikone.html",
+        coverImage: "",
+        artType: "ikone"
+      },
+      {
+        title: "Super Bastos Bros",
+        url: "./super_bastos_brothers.html",
+        coverImage: "",
+        artType: "bastos"
+      },
+      {
+        title: "Carvalho Oculista",
+        url: "./carvalho_oculista_jogo_retro.html",
+        coverImage: "",
+        artType: "carvalho"
+      }
+    ];
+
+    /* =========================================================================
+       CAPAS PIXEL-ART TEMÁTICAS (SVG) PARA CADA UM DOS 12 JOGOS
+       ========================================================================= */
+    function getPixelCover(artType) {
+      const covers = {
+        /* 1. Auri Boutique: vestido retro, cabide dourado e brilhos */
+        auri: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#23102b"/>
+            <!-- Brilhos dourados -->
+            <rect x="20" y="18" width="6" height="6" fill="#ffe600"/>
+            <rect x="134" y="22" width="6" height="6" fill="#ffe600"/>
+            <rect x="122" y="72" width="4" height="4" fill="#ff77cc"/>
+            <rect x="30" y="74" width="4" height="4" fill="#00f0ff"/>
+            <!-- Cabide Dourado -->
+            <rect x="76" y="12" width="8" height="4" fill="#ffe600"/>
+            <rect x="78" y="16" width="4" height="6" fill="#ffe600"/>
+            <rect x="58" y="22" width="44" height="4" fill="#ffe600"/>
+            <!-- Vestido Pixel Boutique -->
+            <rect x="66" y="26" width="28" height="16" fill="#ff00aa"/>
+            <rect x="70" y="42" width="20" height="8" fill="#ffe600"/>
+            <rect x="60" y="50" width="40" height="16" fill="#ff00aa"/>
+            <rect x="52" y="66" width="56" height="18" fill="#ff44bb"/>
+            <!-- Detalhe de brilho no vestido -->
+            <rect x="66" y="54" width="6" height="10" fill="#ff99dd"/>
+            <rect x="60" y="68" width="6" height="12" fill="#ff99dd"/>
+          </svg>
+        `,
+
+        /* 2. Pluricosmética: batom néon, frasco de perfume e estrelas */
+        pluricosmetica: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#1a0d2e"/>
+            <!-- Estrelas -->
+            <rect x="22" y="18" width="6" height="6" fill="#00f0ff"/>
+            <rect x="132" y="16" width="6" height="6" fill="#ff00aa"/>
+            <rect x="138" y="70" width="4" height="4" fill="#ffe600"/>
+            <!-- Batom Pixel (Esquerda) -->
+            <rect x="42" y="54" width="24" height="30" fill="#2d2d5c"/>
+            <rect x="44" y="42" width="20" height="12" fill="#ffe600"/>
+            <rect x="46" y="24" width="16" height="18" fill="#ff0066"/>
+            <rect x="50" y="20" width="12" height="4" fill="#ff3388"/>
+            <rect x="56" y="26" width="4" height="12" fill="#ff99bb"/>
+            <!-- Frasco de Perfume (Direita) -->
+            <rect x="98" y="24" width="16" height="8" fill="#ffe600"/>
+            <rect x="102" y="32" width="8" height="6" fill="#b3d9ff"/>
+            <rect x="88" y="38" width="36" height="46" fill="#00f0ff"/>
+            <rect x="92" y="42" width="28" height="38" fill="#0099cc"/>
+            <rect x="96" y="52" width="20" height="16" fill="#ffffff"/>
+            <rect x="100" y="56" width="12" height="8" fill="#ff00aa"/>
+          </svg>
+        `,
+
+        /* 3. The Fall of Rocha: rocha gigante a cair sobre montanhas retro */
+        rocha: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#1c0b14"/>
+            <!-- Céu dramático -->
+            <rect x="0" y="0" width="160" height="40" fill="#2e111f"/>
+            <!-- Linhas de velocidade da queda -->
+            <rect x="64" y="6" width="4" height="18" fill="#ffe600"/>
+            <rect x="80" y="2" width="4" height="16" fill="#ff5500"/>
+            <rect x="94" y="8" width="4" height="18" fill="#ffe600"/>
+            <!-- Rocha Pixel gigante -->
+            <rect x="62" y="26" width="36" height="32" fill="#7a7a99"/>
+            <rect x="56" y="32" width="48" height="20" fill="#9999bb"/>
+            <rect x="66" y="22" width="28" height="6" fill="#b3b3d6"/>
+            <rect x="66" y="58" width="28" height="6" fill="#525270"/>
+            <!-- Rachaduras -->
+            <rect x="72" y="34" width="4" height="12" fill="#2b2b40"/>
+            <rect x="76" y="42" width="8" height="4" fill="#2b2b40"/>
+            <!-- Chão e impacto -->
+            <rect x="0" y="80" width="160" height="20" fill="#4a1c1c"/>
+            <rect x="46" y="74" width="12" height="6" fill="#ff5500"/>
+            <rect x="102" y="74" width="12" height="6" fill="#ff5500"/>
+            <rect x="64" y="76" width="32" height="4" fill="#ffe600"/>
+          </svg>
+        `,
+
+        /* 4. Enfermeira Rita: chapéu de enfermeira, cruz médica, coração e seringa */
+        rita: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#0d1f2d"/>
+            <!-- Linha de batimento cardíaco (ECG) -->
+            <rect x="0" y="78" width="44" height="4" fill="#39ff14"/>
+            <rect x="44" y="62" width="4" height="20" fill="#39ff14"/>
+            <rect x="48" y="62" width="4" height="28" fill="#39ff14"/>
+            <rect x="52" y="78" width="108" height="4" fill="#39ff14"/>
+            <!-- Chapéu de Enfermeira -->
+            <rect x="48" y="22" width="64" height="32" fill="#ffffff"/>
+            <rect x="56" y="16" width="48" height="8" fill="#e6f7ff"/>
+            <rect x="48" y="50" width="64" height="6" fill="#00f0ff"/>
+            <!-- Cruz Vermelha -->
+            <rect x="76" y="24" width="8" height="22" fill="#ff2a55"/>
+            <rect x="69" y="31" width="22" height="8" fill="#ff2a55"/>
+            <!-- Coração Pixel -->
+            <rect x="122" y="24" width="6" height="6" fill="#ff00aa"/>
+            <rect x="132" y="24" width="6" height="6" fill="#ff00aa"/>
+            <rect x="120" y="30" width="20" height="6" fill="#ff00aa"/>
+            <rect x="124" y="36" width="12" height="6" fill="#ff00aa"/>
+            <rect x="128" y="42" width="4" height="4" fill="#ff00aa"/>
+          </svg>
+        `,
+
+        /* 5. Quem quer ser milionário - Germany Edition: palco quiz + bandeira Alemanha + € */
+        milionario: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#090d2e"/>
+            <!-- Bandeira da Alemanha em faixas retro no topo -->
+            <rect x="0" y="0" width="160" height="8" fill="#111111"/>
+            <rect x="0" y="8" width="160" height="8" fill="#dd0000"/>
+            <rect x="0" y="16" width="160" height="8" fill="#ffce00"/>
+            <!-- Holofotes do estúdio -->
+            <rect x="20" y="24" width="8" height="76" fill="#1b266b" opacity="0.5"/>
+            <rect x="132" y="24" width="8" height="76" fill="#1b266b" opacity="0.5"/>
+            <!-- Losango central do Quiz -->
+            <rect x="52" y="36" width="56" height="28" fill="#151f59" stroke="#00f0ff" stroke-width="3"/>
+            <!-- Símbolo Euro Pixel -->
+            <rect x="72" y="42" width="16" height="4" fill="#ffe600"/>
+            <rect x="68" y="46" width="6" height="12" fill="#ffe600"/>
+            <rect x="72" y="54" width="16" height="4" fill="#ffe600"/>
+            <rect x="64" y="48" width="18" height="3" fill="#ffe600"/>
+            <rect x="64" y="52" width="16" height="3" fill="#ffe600"/>
+            <!-- 4 Opções A B C D -->
+            <rect x="20" y="72" width="54" height="8" fill="#1a2666" stroke="#ffce00" stroke-width="2"/>
+            <rect x="86" y="72" width="54" height="8" fill="#1a2666" stroke="#ffce00" stroke-width="2"/>
+            <rect x="20" y="84" width="54" height="8" fill="#1a2666" stroke="#00f0ff" stroke-width="2"/>
+            <rect x="86" y="84" width="54" height="8" fill="#1a2666" stroke="#00f0ff" stroke-width="2"/>
+          </svg>
+        `,
+
+        /* 6. Professor Shibão: cão Shiba Inu pixel com chapéu de formatura e óculos */
+        shibao: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#14241e"/>
+            <!-- Quadro escolar verde escuro -->
+            <rect x="12" y="10" width="136" height="80" fill="#1b3329" stroke="#8c5a2b" stroke-width="4"/>
+            <!-- Chapéu de Professor (Mortarboard) -->
+            <rect x="52" y="16" width="56" height="6" fill="#111122"/>
+            <rect x="64" y="22" width="32" height="8" fill="#222244"/>
+            <rect x="104" y="22" width="4" height="14" fill="#ffe600"/>
+            <!-- Orelhas Shiba -->
+            <rect x="56" y="30" width="12" height="12" fill="#e68a2e"/>
+            <rect x="92" y="30" width="12" height="12" fill="#e68a2e"/>
+            <!-- Rosto Shiba -->
+            <rect x="56" y="40" width="48" height="38" fill="#f59e42"/>
+            <rect x="64" y="56" width="32" height="22" fill="#fff3e0"/>
+            <!-- Óculos do Professor -->
+            <rect x="62" y="48" width="14" height="10" fill="#00f0ff" stroke="#111122" stroke-width="3"/>
+            <rect x="84" y="48" width="14" height="10" fill="#00f0ff" stroke="#111122" stroke-width="3"/>
+            <rect x="76" y="52" width="8" height="3" fill="#111122"/>
+            <!-- Nariz e sorriso -->
+            <rect x="76" y="62" width="8" height="5" fill="#111122"/>
+            <rect x="72" y="70" width="16" height="3" fill="#111122"/>
+          </svg>
+        `,
+
+        /* 7. Agente da P.I.C.H.O.T.A.: óculos escuros, distintivo dourado e mira secreta */
+        pichota: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#0c1021"/>
+            <!-- Sirenes azul e vermelha no topo -->
+            <rect x="18" y="12" width="24" height="8" fill="#0088ff"/>
+            <rect x="118" y="12" width="24" height="8" fill="#ff1a40"/>
+            <!-- Distintivo / Crachá Dourado -->
+            <rect x="58" y="22" width="44" height="44" fill="#ffe600"/>
+            <rect x="64" y="28" width="32" height="32" fill="#cc9900"/>
+            <rect x="76" y="34" width="8" height="20" fill="#0c1021"/>
+            <rect x="70" y="40" width="20" height="8" fill="#0c1021"/>
+            <!-- Óculos escuros de agente secreto -->
+            <rect x="34" y="72" width="38" height="16" fill="#111118" stroke="#00f0ff" stroke-width="2"/>
+            <rect x="88" y="72" width="38" height="16" fill="#111118" stroke="#00f0ff" stroke-width="2"/>
+            <rect x="72" y="76" width="16" height="4" fill="#00f0ff"/>
+            <rect x="40" y="76" width="8" height="4" fill="#ffffff"/>
+            <rect x="94" y="76" width="8" height="4" fill="#ffffff"/>
+          </svg>
+        `,
+
+        /* 8. Cris - Hairstylist: tesoura, secador, estrelas néon roxo/rosa */
+        cris: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#1c0d2e"/>
+            <!-- Estrelas Néon -->
+            <rect x="20" y="16" width="6" height="6" fill="#ff00aa"/>
+            <rect x="134" y="18" width="6" height="6" fill="#00f0ff"/>
+            <rect x="128" y="76" width="4" height="4" fill="#ffe600"/>
+            <!-- Secador Retro -->
+            <rect x="28" y="30" width="42" height="22" fill="#ff00aa"/>
+            <rect x="70" y="34" width="12" height="14" fill="#00f0ff"/>
+            <rect x="38" y="52" width="12" height="28" fill="#ff55cc"/>
+            <!-- Ar quente -->
+            <rect x="86" y="36" width="10" height="3" fill="#ffe600"/>
+            <rect x="88" y="43" width="12" height="3" fill="#00f0ff"/>
+            <!-- Tesoura Pixel -->
+            <rect x="108" y="24" width="6" height="36" fill="#e6f7ff"/>
+            <rect x="118" y="24" width="6" height="36" fill="#b3d9ff"/>
+            <rect x="104" y="60" width="10" height="12" fill="none" stroke="#ffe600" stroke-width="3"/>
+            <rect x="118" y="60" width="10" height="12" fill="none" stroke="#ffe600" stroke-width="3"/>
+          </svg>
+        `,
+
+        /* 9. Que pé tens tu?: sapatilhas/pegadas coloridas 8-bit com pontos de interrogação e pistas */
+        pe: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#101530"/>
+            <!-- Pistas pontilhadas -->
+            <rect x="14" y="84" width="8" height="4" fill="#39ff14"/>
+            <rect x="28" y="84" width="8" height="4" fill="#39ff14"/>
+            <rect x="124" y="84" width="8" height="4" fill="#00f0ff"/>
+            <rect x="138" y="84" width="8" height="4" fill="#00f0ff"/>
+            <!-- Pegada Esquerda (Ciano) -->
+            <rect x="26" y="36" width="22" height="24" fill="#00f0ff"/>
+            <rect x="30" y="62" width="14" height="14" fill="#00f0ff"/>
+            <rect x="26" y="26" width="6" height="8" fill="#00f0ff"/>
+            <rect x="34" y="24" width="4" height="8" fill="#00f0ff"/>
+            <rect x="40" y="26" width="4" height="8" fill="#00f0ff"/>
+            <rect x="46" y="30" width="4" height="6" fill="#00f0ff"/>
+            <!-- Sapatilha Retro Direita (Magenta/Amarelo) -->
+            <rect x="94" y="44" width="28" height="24" fill="#ff00aa"/>
+            <rect x="122" y="54" width="18" height="14" fill="#ff00aa"/>
+            <rect x="92" y="68" width="50" height="8" fill="#ffffff"/>
+            <rect x="92" y="74" width="50" height="4" fill="#ffe600"/>
+            <!-- Atacadores -->
+            <rect x="112" y="48" width="8" height="3" fill="#ffffff"/>
+            <rect x="116" y="54" width="8" height="3" fill="#ffffff"/>
+            <!-- Ponto de Interrogação central -->
+            <rect x="66" y="16" width="20" height="6" fill="#ffe600"/>
+            <rect x="80" y="22" width="6" height="10" fill="#ffe600"/>
+            <rect x="72" y="32" width="14" height="6" fill="#ffe600"/>
+            <rect x="72" y="38" width="6" height="6" fill="#ffe600"/>
+            <rect x="72" y="48" width="6" height="6" fill="#ffe600"/>
+          </svg>
+        `,
+
+        /* 10. Mais um dia no Ikone: ambiente noturno synthwave com letreiro néon e copo */
+        ikone: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#130826"/>
+            <!-- Grelha synthwave no chão -->
+            <rect x="0" y="74" width="160" height="2" fill="#ff00aa"/>
+            <rect x="0" y="84" width="160" height="2" fill="#ff00aa"/>
+            <rect x="0" y="94" width="160" height="2" fill="#ff00aa"/>
+            <!-- Letreiro Néon IKONE -->
+            <rect x="26" y="14" width="108" height="24" fill="#210d40" stroke="#00f0ff" stroke-width="3"/>
+            <rect x="38" y="20" width="6" height="12" fill="#ffe600"/>
+            <rect x="52" y="20" width="6" height="12" fill="#ff00aa"/>
+            <rect x="64" y="20" width="12" height="12" fill="#00f0ff"/>
+            <rect x="84" y="20" width="12" height="12" fill="#39ff14"/>
+            <rect x="104" y="20" width="14" height="12" fill="#ffe600"/>
+            <!-- Copo / Cocktail Néon -->
+            <rect x="62" y="46" width="36" height="6" fill="#00f0ff"/>
+            <rect x="68" y="52" width="24" height="6" fill="#ff00aa"/>
+            <rect x="74" y="58" width="12" height="6" fill="#ff00aa"/>
+            <rect x="78" y="64" width="4" height="14" fill="#00f0ff"/>
+            <rect x="70" y="78" width="20" height="4" fill="#00f0ff"/>
+            <!-- Palhinha -->
+            <rect x="86" y="38" width="4" height="12" fill="#39ff14"/>
+          </svg>
+        `,
+
+        /* 11. Super Bastos Bros: bloco ?, cano verde, cogumelo e céu 8-bit */
+        bastos: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#1e64c8"/>
+            <!-- Nuvem Pixel -->
+            <rect x="16" y="16" width="28" height="10" fill="#ffffff"/>
+            <rect x="22" y="10" width="16" height="8" fill="#ffffff"/>
+            <!-- Bloco de Interrogação Dourado -->
+            <rect x="66" y="18" width="28" height="28" fill="#ffb800" stroke="#7a3e00" stroke-width="3"/>
+            <rect x="74" y="24" width="12" height="4" fill="#ffffff"/>
+            <rect x="82" y="28" width="4" height="6" fill="#ffffff"/>
+            <rect x="78" y="32" width="6" height="4" fill="#ffffff"/>
+            <rect x="78" y="38" width="4" height="4" fill="#ffffff"/>
+            <!-- Cano Verde Clássico -->
+            <rect x="108" y="54" width="32" height="10" fill="#22cc44" stroke="#0c5c1d" stroke-width="2"/>
+            <rect x="112" y="64" width="24" height="20" fill="#1aa836" stroke="#0c5c1d" stroke-width="2"/>
+            <rect x="116" y="56" width="6" height="26" fill="#66ff88"/>
+            <!-- Cogumelo Power-up -->
+            <rect x="30" y="56" width="26" height="14" fill="#ff2233"/>
+            <rect x="36" y="60" width="6" height="6" fill="#ffffff"/>
+            <rect x="46" y="60" width="6" height="6" fill="#ffffff"/>
+            <rect x="36" y="70" width="14" height="12" fill="#ffe0b2"/>
+            <!-- Chão de tijolos -->
+            <rect x="0" y="82" width="160" height="18" fill="#c84c0c"/>
+            <rect x="0" y="82" width="160" height="4" fill="#ff9955"/>
+          </svg>
+        `,
+
+        /* 12. Carvalho Oculista: óculos estilosos 8-bit e tabela de exame visual */
+        carvalho: `
+          <svg viewBox="0 0 160 100" class="w-full h-full block" shape-rendering="crispEdges" aria-hidden="true">
+            <rect width="160" height="100" fill="#0e1a2b"/>
+            <!-- Tabela de Snellen (letras de teste visual) no fundo -->
+            <rect x="52" y="10" width="56" height="34" fill="#ffffff"/>
+            <rect x="74" y="14" width="12" height="10" fill="#111122"/>
+            <rect x="64" y="28" width="8" height="6" fill="#111122"/>
+            <rect x="76" y="28" width="8" height="6" fill="#111122"/>
+            <rect x="88" y="28" width="8" height="6" fill="#111122"/>
+            <!-- Óculos Retro -->
+            <rect x="20" y="52" width="48" height="30" fill="#00f0ff" stroke="#ffe600" stroke-width="4"/>
+            <rect x="92" y="52" width="48" height="30" fill="#00f0ff" stroke="#ffe600" stroke-width="4"/>
+            <rect x="68" y="60" width="24" height="6" fill="#ffe600"/>
+            <!-- Hastes -->
+            <rect x="10" y="56" width="10" height="6" fill="#ffe600"/>
+            <rect x="140" y="56" width="10" height="6" fill="#ffe600"/>
+            <!-- Reflexo nas lentes -->
+            <rect x="30" y="58" width="8" height="4" fill="#ffffff"/>
+            <rect x="30" y="64" width="4" height="8" fill="#ffffff"/>
+            <rect x="96" y="58" width="8" height="4" fill="#ffffff"/>
+            <rect x="96" y="64" width="4" height="8" fill="#ffffff"/>
+          </svg>
+        `
+      };
+
+      return covers[artType] || covers.pe;
+    }
+
+    /* =========================================================================
+       EFEITOS SONOROS 8-BIT (WEB AUDIO API - SEM FICHEIROS EXTERNOS)
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = "square", volume = 0.08, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      try {
+        const startTime = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(volume, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      } catch (err) {
+        // Ignora falhas de áudio em browsers restritos
+      }
+    }
+
+    function playStartSound() {
+      playTone(523.25, 0.08, "square", 0.08, 0);
+      playTone(659.25, 0.08, "square", 0.08, 0.07);
+      playTone(783.99, 0.08, "square", 0.08, 0.14);
+      playTone(1046.5, 0.18, "square", 0.09, 0.21);
+    }
+
+    function playBackSound() {
+      playTone(440, 0.07, "square", 0.07, 0);
+      playTone(293.66, 0.12, "square", 0.07, 0.07);
+    }
+
+    function playToggleSound() {
+      playTone(660, 0.06, "triangle", 0.07, 0);
+    }
+
+    /* =========================================================================
+       FUNDO ANIMADO DE ESTRELAS PIXEL (CANVAS RESPONSIVO)
+       ========================================================================= */
+    function initStarfield() {
+      const canvas = document.getElementById("starfield");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      let width = 0;
+      let height = 0;
+      let stars = [];
+      const STAR_COUNT = 75;
+      const COLORS = ["#ffffff", "#00f0ff", "#ff00aa", "#ffe600"];
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+      }
+
+      function createStars() {
+        stars = [];
+        for (let i = 0; i < STAR_COUNT; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: Math.random() < 0.7 ? 2 : 3,
+            speed: 0.15 + Math.random() * 0.45,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            alpha: 0.35 + Math.random() * 0.65
+          });
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.y += s.speed;
+          if (s.y > height) {
+            s.y = -s.size;
+            s.x = Math.random() * width;
+          }
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.size, s.size);
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(animate);
+      }
+
+      resize();
+      createStars();
+      animate();
+
+      window.addEventListener("resize", () => {
+        resize();
+        createStars();
+      });
+    }
+
+    /* =========================================================================
+       RENDERIZAÇÃO DOS CARTÕES E NAVEGAÇÃO NA MESMA PÁGINA
+       ========================================================================= */
+    const gamesGrid = document.getElementById("gamesGrid");
+    const homeView = document.getElementById("homeView");
+    const gameView = document.getElementById("gameView");
+    const activeGameTitle = document.getElementById("activeGameTitle");
+    const gameFrame = document.getElementById("gameFrame");
+    const frameLoader = document.getElementById("frameLoader");
+    const frameMissing = document.getElementById("frameMissing");
+    const missingFileMsg = document.getElementById("missingFileMsg");
+    const localGamesInput = document.getElementById("localGamesInput");
+    const loadedCountHint = document.getElementById("loadedCountHint");
+    const reloadGameBtn = document.getElementById("reloadGameBtn");
+    const backHomeBtn = document.getElementById("backHomeBtn");
+    const toggleSoundBtn = document.getElementById("toggleSoundBtn");
+    const toggleCrtBtn = document.getElementById("toggleCrtBtn");
+
+    let loaderTimeout = null;
+    let currentGame = null;
+    // Guarda em memória o HTML dos jogos carregados localmente (para testar no Preview)
+    const loadedGamesHtml = {};
+
+    function normalizeFileName(name) {
+      return name
+        .toLowerCase()
+        .replace(/^\.\//, "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function isSandboxedPreview() {
+      const proto = window.location.protocol;
+      return proto === "about:" || proto === "blob:" || proto === "data:" || window.location.href === "about:srcdoc";
+    }
+
+    function showMissingNotice(game) {
+      hideLoader();
+      const fileName = game.url.replace(/^\.\//, "");
+      missingFileMsg.textContent = `Não foi possível encontrar "${fileName}" neste ambiente.`;
+      frameMissing.classList.remove("hidden");
+    }
+
+    function hideMissingNotice() {
+      frameMissing.classList.add("hidden");
+    }
+
+    function renderGames() {
+      gamesGrid.innerHTML = "";
+
+      GAMES.forEach((game, index) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "game-card rounded-xl overflow-hidden flex flex-col text-left focus:outline-none focus:ring-2 focus:ring-[#00f0ff]";
+        card.setAttribute("aria-label", `Jogar ${game.title}`);
+
+        const numberLabel = String(index + 1).padStart(2, "0");
+
+        const coverHtml = game.coverImage
+          ? `<img src="${game.coverImage}" alt="Capa de ${game.title}" class="w-full h-full object-cover block" loading="lazy" />`
+          : getPixelCover(game.artType);
+
+        card.innerHTML = `
+          <div class="relative w-full aspect-[16/10] bg-[#0b0b1d] overflow-hidden border-b-2 border-[#262654]">
+            ${coverHtml}
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#090917]/85 border border-[#00f0ff]/60 font-pixel text-[8px] text-[#00f0ff]">
+              #${numberLabel}
+            </span>
+          </div>
+          <div class="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2.5">
+            <h2 class="font-pixel text-[9px] sm:text-[10px] leading-relaxed text-[#f4f4ff] line-clamp-2">
+              ${game.title}
+            </h2>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[10px] text-[#8d8db8] font-bold">MOBILE OK</span>
+              <span class="play-pill font-pixel text-[8px] sm:text-[9px] px-2 py-1 rounded bg-[#23234d] text-[#39ff14] border border-[#39ff14]/50 transition-colors">
+                JOGAR ▶
+              </span>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => openGame(game));
+        gamesGrid.appendChild(card);
+      });
+    }
+
+    async function loadGameIntoFrame(game) {
+      hideMissingNotice();
+      frameLoader.style.opacity = "1";
+      frameLoader.style.pointerEvents = "auto";
+      frameLoader.classList.remove("hidden");
+
+      const normKey = normalizeFileName(game.url);
+
+      // 1. Se o utilizador carregou os ficheiros .html em memória (modo Preview), abre via srcdoc
+      if (loadedGamesHtml[normKey]) {
+        gameFrame.removeAttribute("src");
+        gameFrame.srcdoc = loadedGamesHtml[normKey];
+        clearTimeout(loaderTimeout);
+        loaderTimeout = setTimeout(() => hideLoader(), 1200);
+        return;
+      }
+
+      // 2. Se estamos no Preview isolado (srcdoc/blob), caminhos relativos ./ não existem
+      if (isSandboxedPreview()) {
+        showMissingNotice(game);
+        return;
+      }
+
+      // 3. Em servidor HTTP/HTTPS (ex.: Netlify / GitHub Pages), confirma se o ficheiro existe
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        try {
+          const res = await fetch(game.url, { method: "HEAD" });
+          if (!res.ok) {
+            showMissingNotice(game);
+            return;
+          }
+        } catch (err) {
+          showMissingNotice(game);
+          return;
+        }
+      }
+
+      // 4. Carrega o ficheiro HTML diretamente no iframe
+      gameFrame.removeAttribute("srcdoc");
+      gameFrame.src = game.url;
+
+      clearTimeout(loaderTimeout);
+      loaderTimeout = setTimeout(() => {
+        hideLoader();
+      }, 2000);
+    }
+
+    function openGame(game) {
+      playStartSound();
+      currentGame = game;
+
+      // Atualiza título
+      activeGameTitle.textContent = game.title;
+
+      // Ativa a vista de jogo na mesma página
+      gameView.classList.add("active");
+      gameView.setAttribute("aria-hidden", "false");
+      document.body.classList.add("game-active");
+
+      loadGameIntoFrame(game);
+    }
+
+    function reloadCurrentGame() {
+      if (!currentGame) return;
+      playToggleSound();
+      const normKey = normalizeFileName(currentGame.url);
+      if (loadedGamesHtml[normKey]) {
+        gameFrame.srcdoc = "";
+        setTimeout(() => loadGameIntoFrame(currentGame), 30);
+      } else {
+        loadGameIntoFrame(currentGame);
+      }
+    }
+
+    function hideLoader() {
+      frameLoader.style.opacity = "0";
+      frameLoader.style.pointerEvents = "none";
+      setTimeout(() => {
+        if (frameLoader.style.opacity === "0") {
+          frameLoader.classList.add("hidden");
+        }
+      }, 220);
+    }
+
+    function closeGame() {
+      playBackSound();
+      clearTimeout(loaderTimeout);
+      currentGame = null;
+
+      // Limpa o iframe para parar som/música/câmara do jogo anterior
+      gameFrame.removeAttribute("srcdoc");
+      gameFrame.src = "about:blank";
+      hideMissingNotice();
+
+      // Volta à Homepage
+      gameView.classList.remove("active");
+      gameView.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("game-active");
+    }
+
+    /* =========================================================================
+       EVENTOS E INICIALIZAÇÃO
+       ========================================================================= */
+    gameFrame.addEventListener("load", () => {
+      if ((gameFrame.src && gameFrame.src !== "about:blank") || gameFrame.getAttribute("srcdoc")) {
+        hideLoader();
+      }
+    });
+
+    // Permite carregar os 12 ficheiros .html de uma só vez para testar no Preview
+    localGamesInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      let matched = 0;
+      for (const file of files) {
+        const text = await file.text();
+        const key = normalizeFileName(file.name);
+        loadedGamesHtml[key] = text;
+        matched++;
+      }
+
+      loadedCountHint.textContent = `${matched} FICHEIRO(S) CARREGADO(S)!`;
+      loadedCountHint.classList.remove("hidden");
+      localGamesInput.value = "";
+
+      if (currentGame) {
+        const currentKey = normalizeFileName(currentGame.url);
+        if (loadedGamesHtml[currentKey]) {
+          loadGameIntoFrame(currentGame);
+        } else {
+          missingFileMsg.textContent = `Carregaste ${matched} ficheiro(s), mas ainda falta "${currentGame.url.replace(/^\.\//, "")}".`;
+        }
+      }
+    });
+
+    backHomeBtn.addEventListener("click", closeGame);
+    reloadGameBtn.addEventListener("click", reloadCurrentGame);
+
+    // Alternar Som 8-bit
+    toggleSoundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      toggleSoundBtn.textContent = soundEnabled ? "SOM: ON" : "SOM: OFF";
+      toggleSoundBtn.setAttribute("aria-pressed", String(soundEnabled));
+      toggleSoundBtn.classList.toggle("text-[#39ff14]", soundEnabled);
+      toggleSoundBtn.classList.toggle("text-[#8d8db8]", !soundEnabled);
+      if (soundEnabled) playToggleSound();
+    });
+
+    // Alternar Filtro CRT
+    toggleCrtBtn.addEventListener("click", () => {
+      const enabled = document.body.classList.toggle("crt-enabled");
+      toggleCrtBtn.textContent = enabled ? "CRT: ON" : "CRT: OFF";
+      toggleCrtBtn.setAttribute("aria-pressed", String(enabled));
+      toggleCrtBtn.classList.toggle("text-[#00f0ff]", enabled);
+      toggleCrtBtn.classList.toggle("text-[#8d8db8]", !enabled);
+      playToggleSound();
+    });
+
+    window.addEventListener("load", () => {
+      initStarfield();
+      renderGames();
+    });
+  </script>
+</body>
+</html>

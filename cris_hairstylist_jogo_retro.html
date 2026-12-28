@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CRIS - HAIRSTYLIST | Arcade Retro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       ESTÉTICA ARCADE 8-BIT / 16-BIT & VARIÁVEIS DE DESIGN
+       ========================================================= */
+    :root {
+      --bg-deep: #120b29;
+      --bg-panel: #1d1242;
+      --bg-card: #281959;
+      --pink: #ff2a85;
+      --cyan: #00f0ff;
+      --yellow: #ffe600;
+      --green: #39ff14;
+      --white: #f8f8ff;
+      --muted: #b6a8e8;
+      --border-dark: #090518;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-retro: 'VT323', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(255, 42, 133, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.14) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: var(--white);
+      font-family: var(--font-retro);
+      overflow-x: hidden;
+    }
+
+    /* Overlay CRT opcional (scanlines leves) */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.55;
+      transition: opacity 0.2s ease;
+    }
+    .crt-overlay.off {
+      opacity: 0;
+    }
+
+    /* Moldura pixelada estilo 8-bit com degraus */
+    .pixel-box {
+      background: var(--bg-panel);
+      border: 4px solid var(--border-dark);
+      box-shadow:
+        inset -4px -4px 0px rgba(0, 0, 0, 0.35),
+        inset 4px 4px 0px rgba(255, 255, 255, 0.08),
+        0 0 0 4px var(--cyan),
+        8px 8px 0px 0px rgba(0, 0, 0, 0.55);
+    }
+
+    .pixel-box-pink {
+      background: var(--bg-panel);
+      border: 4px solid var(--border-dark);
+      box-shadow:
+        inset -4px -4px 0px rgba(0, 0, 0, 0.35),
+        inset 4px 4px 0px rgba(255, 255, 255, 0.08),
+        0 0 0 4px var(--pink),
+        8px 8px 0px 0px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Botões Arcade */
+    .arcade-btn {
+      font-family: var(--font-pixel);
+      font-size: 0.72rem;
+      line-height: 1.4;
+      padding: 12px 14px;
+      border: 3px solid var(--border-dark);
+      background: var(--pink);
+      color: var(--white);
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow:
+        inset -3px -3px 0px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 0px rgba(255, 255, 255, 0.25),
+        4px 4px 0px var(--border-dark);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .arcade-btn:hover {
+      filter: brightness(1.12);
+    }
+    .arcade-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow:
+        inset -2px -2px 0px rgba(0, 0, 0, 0.35),
+        1px 1px 0px var(--border-dark);
+    }
+    .arcade-btn.cyan {
+      background: var(--cyan);
+      color: var(--border-dark);
+    }
+    .arcade-btn.yellow {
+      background: var(--yellow);
+      color: var(--border-dark);
+    }
+    .arcade-btn.purple {
+      background: #4e2ba8;
+      color: var(--white);
+    }
+    .arcade-btn.dark {
+      background: #2b1d5e;
+      color: var(--white);
+    }
+    .arcade-btn.small {
+      font-size: 0.6rem;
+      padding: 8px 10px;
+    }
+    .arcade-btn.active {
+      background: var(--yellow);
+      color: var(--border-dark);
+      box-shadow:
+        inset -3px -3px 0px rgba(0, 0, 0, 0.25),
+        0 0 12px rgba(255, 230, 0, 0.5),
+        4px 4px 0px var(--border-dark);
+    }
+
+    /* Barra Superior Fixa */
+    .topbar {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .brand-mini h1 {
+      margin: 0;
+      font-family: var(--font-pixel);
+      font-size: clamp(0.75rem, 2.2vw, 1.05rem);
+      color: var(--yellow);
+      text-shadow: 3px 3px 0px var(--pink);
+      letter-spacing: 1px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================
+       ECRÃ INICIAL (TITLE SCREEN)
+       ========================================================= */
+    #titleScreen {
+      max-width: 900px;
+      margin: 16px auto 40px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .title-card {
+      width: 100%;
+      padding: clamp(22px, 4vw, 40px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+    }
+
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: floatLogo 2.8s ease-in-out infinite;
+    }
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .logo-icons {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .main-logo-title {
+      font-family: var(--font-pixel);
+      font-size: clamp(1.35rem, 4.8vw, 2.6rem);
+      line-height: 1.35;
+      margin: 0;
+      color: var(--yellow);
+      text-shadow:
+        4px 4px 0px var(--pink),
+        8px 8px 0px var(--border-dark);
+    }
+
+    .subtitle-badge {
+      font-family: var(--font-pixel);
+      font-size: clamp(0.6rem, 1.8vw, 0.82rem);
+      background: var(--cyan);
+      color: var(--border-dark);
+      padding: 6px 14px;
+      border: 3px solid var(--border-dark);
+      box-shadow: 4px 4px 0 var(--border-dark);
+    }
+
+    .cris-intro-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .cris-avatar-frame {
+      background: #140c30;
+      border: 4px solid var(--pink);
+      padding: 8px;
+      box-shadow: 6px 6px 0 var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    .speech-bubble {
+      flex: 1;
+      min-width: 240px;
+      background: var(--white);
+      color: var(--border-dark);
+      border: 4px solid var(--border-dark);
+      padding: 16px 18px;
+      text-align: left;
+      font-size: 1.45rem;
+      line-height: 1.25;
+      position: relative;
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+    }
+    .speech-bubble strong {
+      font-family: var(--font-pixel);
+      font-size: 0.72rem;
+      color: var(--pink);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .start-btn {
+      font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+      padding: 18px 30px;
+      background: var(--yellow);
+      color: var(--border-dark);
+      animation: pulseStart 1.1s steps(2, start) infinite;
+    }
+    @keyframes pulseStart {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.04); filter: brightness(1.12); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .insert-coin {
+      font-family: var(--font-pixel);
+      font-size: 0.65rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      animation: blinkText 1.2s steps(2, start) infinite;
+    }
+    @keyframes blinkText {
+      50% { opacity: 0.2; }
+    }
+
+    /* =========================================================
+       ESTÚDIO PRINCIPAL (GAME SCREEN)
+       ========================================================= */
+    #gameScreen {
+      display: none;
+      max-width: 1220px;
+      margin: 0 auto 40px;
+      padding: 0 14px;
+    }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 520px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Moldura de Espelho de Salão Retro */
+    .mirror-cabinet {
+      background: linear-gradient(180deg, #321f6e 0%, #1d1242 100%);
+      border: 4px solid var(--border-dark);
+      box-shadow:
+        0 0 0 4px var(--pink),
+        8px 8px 0 rgba(0, 0, 0, 0.6);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mirror-bulbs {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+    .bulb {
+      width: 12px;
+      height: 12px;
+      background: var(--yellow);
+      border: 2px solid var(--border-dark);
+      box-shadow: 0 0 10px var(--yellow);
+      animation: bulbGlow 1.6s infinite alternate;
+    }
+    .bulb:nth-child(even) {
+      animation-delay: 0.8s;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    @keyframes bulbGlow {
+      from { opacity: 0.55; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1.08); }
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #100824;
+      border: 4px solid var(--border-dark);
+      box-shadow: inset 0 0 0 3px var(--cyan);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #studioCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      image-rendering: pixelated;
+    }
+    #studioCanvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(18, 11, 41, 0.85);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      font-family: var(--font-pixel);
+      font-size: 0.55rem;
+      padding: 5px 8px;
+      pointer-events: none;
+    }
+
+    .drag-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 11, 41, 0.88);
+      border: 2px solid var(--yellow);
+      color: var(--yellow);
+      font-size: 1.05rem;
+      padding: 2px 10px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Barra de ações rápidas por baixo do espelho */
+    .mirror-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .mirror-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Painel de Controlos à Direita */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tab-content {
+      display: none;
+      padding: 16px;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-content.active {
+      display: flex;
+    }
+
+    .section-title {
+      font-family: var(--font-pixel);
+      font-size: 0.72rem;
+      color: var(--cyan);
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Zona de Drag & Drop de Foto */
+    .drop-zone {
+      border: 3px dashed var(--cyan);
+      background: rgba(0, 240, 255, 0.06);
+      padding: 14px;
+      text-align: center;
+      font-size: 1.25rem;
+      color: var(--white);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop-zone.dragover {
+      background: rgba(255, 42, 133, 0.2);
+      border-color: var(--pink);
+    }
+
+    .photo-source-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .avatars-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .avatar-choice {
+      background: var(--bg-card);
+      border: 3px solid var(--border-dark);
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--white);
+      font-family: var(--font-retro);
+      font-size: 1.15rem;
+      box-shadow: 3px 3px 0 var(--border-dark);
+    }
+    .avatar-choice:hover {
+      border-color: var(--yellow);
+    }
+    .avatar-choice canvas {
+      width: 64px;
+      height: 64px;
+      image-rendering: pixelated;
+      border: 2px solid var(--border-dark);
+    }
+
+    /* Grelha de Filtros */
+    .filters-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Grelha de Cortes de Cabelo */
+    .hair-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+
+    .hair-card {
+      background: var(--bg-card);
+      border: 3px solid var(--border-dark);
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--white);
+      font-family: var(--font-retro);
+      font-size: 1.1rem;
+      line-height: 1.05;
+      text-align: center;
+      box-shadow: 3px 3px 0 var(--border-dark);
+      transition: transform 0.08s ease;
+    }
+    .hair-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+    .hair-card.selected {
+      border-color: var(--yellow);
+      background: #3d2482;
+      box-shadow: 0 0 10px rgba(255, 230, 0, 0.4), 3px 3px 0 var(--border-dark);
+    }
+    .hair-card canvas {
+      width: 56px;
+      height: 56px;
+      image-rendering: pixelated;
+      background: rgba(0, 0, 0, 0.25);
+      border: 2px solid var(--border-dark);
+    }
+
+    /* Paleta de 12 Cores */
+    .colors-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .colors-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .color-swatch {
+      height: 36px;
+      border: 3px solid var(--border-dark);
+      cursor: pointer;
+      box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.3), 3px 3px 0 var(--border-dark);
+      position: relative;
+    }
+    .color-swatch.selected {
+      outline: 3px solid var(--yellow);
+      transform: scale(1.06);
+      z-index: 2;
+    }
+
+    /* Sliders Retro */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.2rem;
+      color: var(--muted);
+    }
+    .slider-header span:last-child {
+      color: var(--yellow);
+      font-family: var(--font-pixel);
+      font-size: 0.65rem;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 14px;
+      background: #120b29;
+      border: 2px solid var(--border-dark);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 22px;
+      background: var(--pink);
+      border: 2px solid var(--border-dark);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--border-dark);
+    }
+
+    .controls-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 480px) {
+      .controls-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================================
+       MODAIS (CÂMARA, AVALIAÇÃO DA CRIS, NOTIFICAÇÃO)
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 5, 24, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .camera-video {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #000;
+      border: 4px solid var(--cyan);
+      transform: scaleX(-1);
+    }
+
+    /* Painel de Avaliação */
+    .grade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: #120b29;
+      border: 3px solid var(--border-dark);
+      padding: 14px;
+    }
+
+    .grade-badge {
+      font-family: var(--font-pixel);
+      font-size: 2.3rem;
+      color: var(--yellow);
+      text-shadow: 4px 4px 0 var(--pink);
+      padding: 8px 14px;
+      border: 3px solid var(--yellow);
+      background: #281959;
+    }
+
+    .stat-bars {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.15rem;
+    }
+    .bar-track {
+      height: 12px;
+      background: #090518;
+      border: 2px solid var(--border-dark);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--cyan);
+      width: 0%;
+      transition: width 0.7s steps(10, end);
+    }
+    .bar-fill.pink { background: var(--pink); }
+    .bar-fill.yellow { background: var(--yellow); }
+
+    /* Toast retro (substitui alert) */
+    #retroToast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--yellow);
+      color: var(--border-dark);
+      font-family: var(--font-pixel);
+      font-size: 0.68rem;
+      padding: 12px 18px;
+      border: 3px solid var(--border-dark);
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
+      z-index: 2000;
+      transition: transform 0.22s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+    #retroToast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Efeito CRT opcional -->
+  <div id="crtOverlay" class="crt-overlay"></div>
+
+  <!-- Barra Superior -->
+  <header class="topbar">
+    <div class="brand-mini" id="btnBackHome" title="Voltar ao Ecrã Inicial">
+      <canvas id="miniLogoCanvas" width="32" height="32" style="width:32px;height:32px;image-rendering:pixelated;"></canvas>
+      <h1>CRIS - HAIRSTYLIST</h1>
+    </div>
+    <div class="topbar-controls">
+      <button id="btnToggleCrt" class="arcade-btn small dark">CRT: ON</button>
+      <button id="btnToggleSound" class="arcade-btn small cyan">SOM: ON</button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       ECRÃ 1: ECRÃ INICIAL (TITLE SCREEN)
+       ========================================================= -->
+  <main id="titleScreen">
+    <section class="pixel-box-pink title-card">
+      <div class="logo-wrap">
+        <div class="logo-icons">
+          <canvas id="iconStarLeft" width="32" height="32" style="width:44px;height:44px;image-rendering:pixelated;"></canvas>
+          <canvas id="iconScissors" width="48" height="48" style="width:68px;height:68px;image-rendering:pixelated;"></canvas>
+          <canvas id="iconStarRight" width="32" height="32" style="width:44px;height:44px;image-rendering:pixelated;"></canvas>
+        </div>
+        <h2 class="main-logo-title">CRIS<br>HAIRSTYLIST</h2>
+        <div class="subtitle-badge">SALÃO ARCADE 1989 • PT-PT</div>
+      </div>
+
+      <div class="cris-intro-row">
+        <div class="cris-avatar-frame">
+          <canvas id="crisPortraitTitle" width="96" height="96" style="width:96px;height:96px;image-rendering:pixelated;display:block;"></canvas>
+        </div>
+        <div class="speech-bubble">
+          <strong>CRIS (CABELEIREIRA PRO):</strong>
+          "Olá! Bem-vindo ao meu salão retro! Carrega a tua fotografia ou usa a câmara, experimenta os meus cortes em pixel art e descobre qual é o visual que te fica mesmo a matar!"
+        </div>
+      </div>
+
+      <button id="btnStartGame" class="arcade-btn start-btn">▶ COMEÇAR JOGO</button>
+      <div class="insert-coin">★ CARREGA EM COMEÇAR • 10 CORTES + 12 CORES ★</div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       ECRÃ 2: ESTÚDIO DE CORTES DE CABELO
+       ========================================================= -->
+  <section id="gameScreen">
+    <div class="studio-grid">
+      <!-- ESQUERDA: ESPELHO RETRO + CANVAS -->
+      <div class="mirror-cabinet">
+        <div class="mirror-bulbs">
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <canvas id="studioCanvas" width="512" height="512"></canvas>
+          <div class="stage-badge" id="stageModeBadge">MODO: MOVER CABELO</div>
+          <div class="drag-hint" id="dragHint">Arrasta o cabelo no espelho!</div>
+        </div>
+
+        <div class="mirror-actions">
+          <button id="btnBeforeAfter" class="arcade-btn dark small">👁 ANTES / DEPOIS</button>
+          <button id="btnEvaluate" class="arcade-btn yellow small">★ AVALIAR LOOK!</button>
+          <button id="btnSavePng" class="arcade-btn cyan small">💾 GUARDAR FOTO</button>
+        </div>
+      </div>
+
+      <!-- DIREITA: PAINEL DE CONTROLOS COM SEPARADORES -->
+      <div class="controls-panel">
+        <div class="tabs-bar">
+          <button class="arcade-btn small active" data-tab="tabPhoto">1. FOTO</button>
+          <button class="arcade-btn small dark" data-tab="tabHair">2. CORTES</button>
+          <button class="arcade-btn small dark" data-tab="tabAdjust">3. AJUSTAR</button>
+        </div>
+
+        <!-- ABA 1: CARREGAR FOTO, CÂMARA, AVATARES E FILTROS -->
+        <div id="tabPhoto" class="pixel-box tab-content active">
+          <div>
+            <h3 class="section-title">
+              <span>CARREGAR FOTOGRAFIA</span>
+              <button id="btnToggleGuide" class="arcade-btn small dark">GUIA: ON</button>
+            </h3>
+            <div id="dropZone" class="drop-zone">
+              Arrasta a tua foto para aqui ou escolhe uma opção:
+              <div class="photo-source-btns">
+                <button id="btnUploadPhoto" class="arcade-btn small">📁 CARREGAR FOTO</button>
+                <button id="btnOpenCamera" class="arcade-btn small cyan">📷 USAR CÂMARA</button>
+                <input type="file" id="fileInput" class="hidden-input" accept="image/*" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="section-title">OU TESTA COM UM AVATAR RETRO</h3>
+            <div class="avatars-row" id="avatarsRow"></div>
+          </div>
+
+          <div>
+            <h3 class="section-title">
+              <span>AJUSTAR FOTO NO ESPELHO</span>
+              <button id="btnMovePhotoMode" class="arcade-btn small dark">MOVER FOTO: OFF</button>
+            </h3>
+            <div class="controls-2col">
+              <div class="slider-group">
+                <div class="slider-header"><span>Zoom da Foto</span><span id="valPhotoZoom">100%</span></div>
+                <input type="range" id="sliderPhotoZoom" min="60" max="220" value="100" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Posição Vertical</span><span id="valPhotoY">0</span></div>
+                <input type="range" id="sliderPhotoY" min="-150" max="150" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="section-title">FILTROS RETRO DA FOTO</h3>
+            <div class="filters-grid" id="filtersGrid">
+              <button class="arcade-btn small active" data-filter="original">Original</button>
+              <button class="arcade-btn small dark" data-filter="pixel16">Pixel Art 16-bit</button>
+              <button class="arcade-btn small dark" data-filter="gameboy">Game Boy</button>
+              <button class="arcade-btn small dark" data-filter="neon80">Neon 80s</button>
+              <button class="arcade-btn small dark" data-filter="sepia">Sépia Retro</button>
+            </div>
+            <div class="slider-group" id="pixelIntensityWrap" style="margin-top:10px; display:none;">
+              <div class="slider-header"><span>Intensidade Pixelização</span><span id="valPixelSize">6px</span></div>
+              <input type="range" id="sliderPixelSize" min="3" max="14" value="6" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ABA 2: CORTES DE CABELO E CORES -->
+        <div id="tabHair" class="pixel-box tab-content">
+          <div>
+            <h3 class="section-title">
+              <span>ESCOLHE O CORTE (10 ESTILOS)</span>
+              <button id="btnRandomize" class="arcade-btn small yellow">🎲 ALEATÓRIO</button>
+            </h3>
+            <div class="hair-grid" id="hairGrid"></div>
+          </div>
+
+          <div>
+            <h3 class="section-title">COR DO CABELO (12 TONS RETRO)</h3>
+            <div class="colors-grid" id="colorsGrid"></div>
+          </div>
+        </div>
+
+        <!-- ABA 3: AJUSTE FINO E ACESSÓRIOS -->
+        <div id="tabAdjust" class="pixel-box tab-content">
+          <div>
+            <h3 class="section-title">
+              <span>AJUSTAR CORTE NA CABEÇA</span>
+              <div style="display:flex; gap:6px;">
+                <button id="btnFlipHair" class="arcade-btn small cyan">⇄ ESPELHAR</button>
+                <button id="btnResetHair" class="arcade-btn small dark">↺ REPOR</button>
+              </div>
+            </h3>
+            <div class="controls-2col">
+              <div class="slider-group">
+                <div class="slider-header"><span>Tamanho</span><span id="valHairScale">100%</span></div>
+                <input type="range" id="sliderHairScale" min="50" max="180" value="100" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Largura</span><span id="valHairWidth">100%</span></div>
+                <input type="range" id="sliderHairWidth" min="70" max="150" value="100" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Rotação</span><span id="valHairRot">0°</span></div>
+                <input type="range" id="sliderHairRot" min="-35" max="35" value="0" />
+              </div>
+              <div class="slider-group">
+                <div class="slider-header"><span>Altura do Acessório</span><span id="valAccY">0</span></div>
+                <input type="range" id="sliderAccY" min="-90" max="90" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="section-title">ACESSÓRIOS PIXEL ART</h3>
+            <div class="filters-grid" id="accessoriesGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: CÂMARA -->
+  <div id="cameraModal" class="modal-backdrop">
+    <div class="pixel-box modal-box">
+      <h3 class="section-title" style="margin:0;">📷 CÂMARA DO SALÃO</h3>
+      <video id="cameraVideo" class="camera-video" autoplay playsinline></video>
+      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button id="btnCancelCamera" class="arcade-btn dark small">CANCELAR</button>
+        <button id="btnTakeSnapshot" class="arcade-btn yellow small">📸 TIRAR FOTO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AVALIAÇÃO DA CRIS -->
+  <div id="evalModal" class="modal-backdrop">
+    <div class="pixel-box-pink modal-box">
+      <h3 class="section-title" style="margin:0; color:var(--yellow);">★ AVALIAÇÃO DA CRIS ★</h3>
+      <div class="grade-row">
+        <div class="grade-badge" id="evalGrade">S+</div>
+        <div class="stat-bars">
+          <div class="stat-row">
+            <div class="stat-label"><span>ESTILO</span><span id="statStyleVal">98</span></div>
+            <div class="bar-track"><div id="barStyle" class="bar-fill pink"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-label"><span>ATITUDE</span><span id="statAttitudeVal">95</span></div>
+            <div class="bar-track"><div id="barAttitude" class="bar-fill"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-label"><span>VIBE ANOS 80</span><span id="statVibeVal">99</span></div>
+            <div class="bar-track"><div id="barVibe" class="bar-fill yellow"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cris-intro-row" style="gap:12px;">
+        <div class="cris-avatar-frame" style="padding:4px;">
+          <canvas id="crisPortraitEval" width="72" height="72" style="width:72px;height:72px;image-rendering:pixelated;display:block;"></canvas>
+        </div>
+        <div class="speech-bubble" style="font-size:1.3rem;">
+          <strong>CRIS DIZ:</strong>
+          <span id="evalComment"></span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+        <button id="btnCloseEval" class="arcade-btn dark small">CONTINUAR A JOGAR</button>
+        <button id="btnSaveFromEval" class="arcade-btn cyan small">💾 GUARDAR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificações Retro -->
+  <div id="retroToast"></div>
+
+  <script>
+    /* =========================================================================
+       CRIS - HAIRSTYLIST | MOTOR DO JOGO RETRO 8-BIT / 16-BIT
+       ========================================================================= */
+
+    // -------------------------------------------------------------------------
+    // 1. SINTETIZADOR DE ÁUDIO 8-BIT (WEB AUDIO API)
+    // -------------------------------------------------------------------------
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, duration, type = 'square', gainVal = 0.08, delay = 0) {
+        if (!enabled) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          if (enabled) playTone(660, 0.08, 'square', 0.08);
+          return enabled;
+        },
+        click: () => {
+          playTone(520, 0.05, 'square', 0.06);
+          playTone(780, 0.05, 'square', 0.05, 0.04);
+        },
+        snip: () => {
+          if (!enabled) return;
+          ensureCtx();
+          if (!ctx) return;
+          // Dois estalidos metálicos curtos ("snip-snip")
+          [0, 0.11].forEach((offset) => {
+            const now = ctx.currentTime + offset;
+            const bufferSize = Math.floor(ctx.sampleRate * 0.05);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(2400, now);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            noise.start(now);
+          });
+        },
+        shutter: () => {
+          playTone(180, 0.06, 'sawtooth', 0.08, 0);
+          playTone(90, 0.08, 'triangle', 0.09, 0.05);
+        },
+        fanfare: () => {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.09, 0.18, 0.27, 0.4, 0.5];
+          const durs  = [0.08, 0.08, 0.08, 0.12, 0.08, 0.28];
+          notes.forEach((n, i) => playTone(n, durs[i], 'square', 0.08, times[i]));
+        }
+      };
+    })();
+
+    // -------------------------------------------------------------------------
+    // 2. PALETA DE 12 CORES RETRO (COM BASE, SOMBRA E BRILHO)
+    // -------------------------------------------------------------------------
+    const HAIR_COLORS = [
+      { id: 'black',    name: 'Preto',         base: '#201e2b', shade: '#0f0e17', light: '#484461' },
+      { id: 'brown',    name: 'Castanho',      base: '#6e3f24', shade: '#452412', light: '#9c623e' },
+      { id: 'blonde',   name: 'Loiro',         base: '#f2c94c', shade: '#c49622', light: '#fff099' },
+      { id: 'ginger',   name: 'Ruivo',         base: '#d95326', shade: '#993011', light: '#ff8a5c' },
+      { id: 'pink',     name: 'Rosa Choque',   base: '#ff2a85', shade: '#b80f5a', light: '#ff82ba' },
+      { id: 'blue',     name: 'Azul Elétrico', base: '#1a75ff', shade: '#0b44a8', light: '#70b5ff' },
+      { id: 'green',    name: 'Verde Néon',    base: '#2ee63a', shade: '#13991e', light: '#99ff9f' },
+      { id: 'purple',   name: 'Roxo Arcade',   base: '#9b3dff', shade: '#6317b8', light: '#cf9eff' },
+      { id: 'silver',   name: 'Prateado',      base: '#b8c4d9', shade: '#7b89a3', light: '#eef4ff' },
+      { id: 'orange',   name: 'Laranja Fogo',  base: '#ff7b1c', shade: '#bd4b00', light: '#ffb870' },
+      { id: 'turq',     name: 'Turquesa',      base: '#00d4d4', shade: '#008a8a', light: '#80ffff' },
+      { id: 'white',    name: 'Branco Neve',   base: '#eef2ff', shade: '#bcc5de', light: '#ffffff' }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. 10 CORTES DE CABELO EM PIXEL ART (MATRIZES 24x24)
+    // Legenda: '.' transparente | '1' base | '2' sombra | '3' brilho
+    // -------------------------------------------------------------------------
+    const HAIRSTYLES = [
+      {
+        id: 'classic',
+        name: 'Curto Clássico',
+        vibe: 'elegante e intemporal',
+        grid: [
+          '........................',
+          '........................',
+          '.......1111111111.......',
+          '.....11333111111111.....',
+          '....1133111111111121....',
+          '...111111111111112221...',
+          '...111111331111112221...',
+          '..11111111111111112221..',
+          '..11211112222222111221..',
+          '..1121122.......221221..',
+          '..12212...........2221..',
+          '..122...............21..',
+          '..22.................2..',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'mullet',
+        name: 'Mullet Anos 80',
+        vibe: 'puro rock dos anos 80',
+        grid: [
+          '........................',
+          '........11111111........',
+          '......113331111111......',
+          '....1113311111112211....',
+          '...111111113311112221...',
+          '...111111111111112221...',
+          '..11112111111111222221..',
+          '..1122..22112211..2221..',
+          '..122.....22..2....221..',
+          '..12................21..',
+          '.112................221.',
+          '.112................221.',
+          '.122................222.',
+          '.112................221.',
+          '1122................2221',
+          '1122................2221',
+          '1222................2222',
+          '.1222..............2222.',
+          '..1222............2222..',
+          '..222..............222..',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'afro',
+        name: 'Afro Disco',
+        vibe: 'cheio de ritmo e volume disco',
+        grid: [
+          '......111111111111......',
+          '....1113311113311111....',
+          '...113311111111331111...',
+          '..11111113311111111221..',
+          '.1113311111111133112221.',
+          '.1111111111111111112221.',
+          '111111111111111111122221',
+          '111211111111111111222221',
+          '111221122222222211222221',
+          '1122222.........22222221',
+          '11222.............222221',
+          '1222...............22221',
+          '.122...............2221.',
+          '.222...............2222.',
+          '..22...............222..',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'bob',
+        name: 'Bob / Chanel',
+        vibe: 'chique e super estiloso',
+        grid: [
+          '........................',
+          '.......1111111111.......',
+          '.....11333111111111.....',
+          '....1133111111111221....',
+          '...111111111111112221...',
+          '...111113311111112221...',
+          '..11111111111111122221..',
+          '..11112222222222122221..',
+          '..1112..........212221..',
+          '..1112..........212221..',
+          '..1112..........212221..',
+          '..1122..........222221..',
+          '..1122..........222221..',
+          '..1122..........222221..',
+          '...1222........222221...',
+          '....222........22222....',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'mohawk',
+        name: 'Moicano Punk',
+        vibe: 'rebelde e 100% punk',
+        grid: [
+          '..........1111..........',
+          '.........133111.........',
+          '.........131121.........',
+          '........11111221........',
+          '........13311221........',
+          '........11111221........',
+          '........11111221........',
+          '........11222221........',
+          '.........222222.........',
+          '..........2222..........',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'longwavy',
+        name: 'Longo Ondulado',
+        vibe: 'glamoroso e cheio de movimento',
+        grid: [
+          '........................',
+          '.......1111111111.......',
+          '.....11333111111111.....',
+          '....1133111111111221....',
+          '...111111111111112221...',
+          '..11111133111111122221..',
+          '..11111222222222122221..',
+          '..11122.........222221..',
+          '.11122...........222221.',
+          '.1112.............22221.',
+          '.1122.............22221.',
+          '11122.............222221',
+          '1122...............22221',
+          '.1122.............22221.',
+          '.11222...........222221.',
+          '111222...........2222221',
+          '11222.............222221',
+          '.1122.............22221.',
+          '.1222.............22221.',
+          '..122.............2221..',
+          '..22...............222..',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'pompadour',
+        name: 'Pompadour Rock',
+        vibe: 'rockabilly de verdadeiro astro',
+        grid: [
+          '........................',
+          '......11111111111.......',
+          '....113333311111111.....',
+          '...11333111111111121....',
+          '..1133111111111112221...',
+          '..1111111111111112221...',
+          '...111111111111122221...',
+          '....2222222222222222....',
+          '...122............221...',
+          '...12..............21...',
+          '...22..............22...',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'pigtails',
+        name: 'Maria-Chiquinha',
+        vibe: 'divertido e super arcade',
+        grid: [
+          '........................',
+          '.......1111111111.......',
+          '.....11333111111111.....',
+          '....1133111111111221....',
+          '...111111111111112221...',
+          '..11111222222222122221..',
+          '.111222.........2222221.',
+          '11312.............221311',
+          '11122.............222111',
+          '1112...............22111',
+          '1122...............22211',
+          '1122...............22211',
+          '.122...............2221.',
+          '.122...............2221.',
+          '..22...............222..',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'wolfcut',
+        name: 'Wolf Cut Indie',
+        vibe: 'moderno, rebelde e cheio de camadas',
+        grid: [
+          '........................',
+          '.......1111111111.......',
+          '.....11331111111111.....',
+          '....1133111133111221....',
+          '...111111111111112221...',
+          '..11111111111111122221..',
+          '..11112112112112122221..',
+          '.11122.2..2..2..2.22221.',
+          '.1122..............2221.',
+          '.112................221.',
+          '1122................2221',
+          '.122................222.',
+          '1122................2221',
+          '.1222..............2222.',
+          '..122..............222..',
+          '...22..............22...',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      },
+      {
+        id: 'glamour',
+        name: 'Ondas Glamour',
+        vibe: 'estrela de cinema retro',
+        grid: [
+          '........................',
+          '......111111111111......',
+          '....1133311111111111....',
+          '...113311111111111221...',
+          '..11111113311111112221..',
+          '..11111111111111122221..',
+          '..11111112222222122221..',
+          '..111122.........22221..',
+          '.11112............22221.',
+          '.1112.............22221.',
+          '.1112.............22221.',
+          '..1122...........22221..',
+          '.11122...........222221.',
+          '.11222...........222221.',
+          '..1222...........22221..',
+          '...222...........2222...',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................'
+        ]
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 4. ACESSÓRIOS PIXEL ART
+    // -------------------------------------------------------------------------
+    const ACCESSORIES = [
+      { id: 'none',     name: 'Nenhum' },
+      { id: 'glasses',  name: 'Óculos 8-bit' },
+      { id: 'bandana',  name: 'Bandana Retro' },
+      { id: 'bow',      name: 'Laço Rosa' },
+      { id: 'crown',    name: 'Coroa Pixel' },
+      { id: 'earrings', name: 'Brincos Estrela' }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 5. ESTADO GLOBAL DO JOGO
+    // -------------------------------------------------------------------------
+    const state = {
+      photoImg: null,
+      photoZoom: 1,
+      photoX: 0,
+      photoY: 0,
+      filter: 'original',
+      pixelSize: 6,
+      showGuide: true,
+      movePhotoMode: false,
+      beforeAfter: false,
+
+      hairId: 'mullet',
+      colorId: 'pink',
+      hairX: 256,
+      hairY: 225,
+      hairScale: 1,
+      hairWidth: 1,
+      hairRot: 0,
+      hairFlip: false,
+
+      accessoryId: 'none',
+      accOffsetY: 0,
+
+      particles: []
+    };
+
+    // Referências DOM
+    const canvas = document.getElementById('studioCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageModeBadge = document.getElementById('stageModeBadge');
+    const dragHint = document.getElementById('dragHint');
+
+    // Canvas auxiliar para processar filtros da foto sem afetar a nitidez do cabelo
+    const photoBuffer = document.createElement('canvas');
+    photoBuffer.width = 512;
+    photoBuffer.height = 512;
+    const photoCtx = photoBuffer.getContext('2d');
+
+    // -------------------------------------------------------------------------
+    // 6. UTILITÁRIOS DE DESENHO PIXEL ART (ÍCONES, CRIS E AVATARES)
+    // -------------------------------------------------------------------------
+    function drawMatrix(targetCtx, grid, palette, x, y, pixelW, pixelH) {
+      targetCtx.imageSmoothingEnabled = false;
+      for (let r = 0; r < grid.length; r++) {
+        const row = grid[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (ch !== '.' && palette[ch]) {
+            targetCtx.fillStyle = palette[ch];
+            targetCtx.fillRect(
+              Math.floor(x + c * pixelW),
+              Math.floor(y + r * pixelH),
+              Math.ceil(pixelW),
+              Math.ceil(pixelH)
+            );
+          }
+        }
+      }
+    }
+
+    function drawCrisPortrait(canvasEl) {
+      const c = canvasEl.getContext('2d');
+      const w = canvasEl.width;
+      const s = w / 16;
+      c.imageSmoothingEnabled = false;
+      c.fillStyle = '#241452';
+      c.fillRect(0, 0, w, w);
+
+      const grid = [
+        '....pppppppp....',
+        '...ppPPpppppP...',
+        '..ppPPpppppppP..',
+        '..pppppppppppP..',
+        '..ppSSSSSSSSpp..',
+        '..pSSbSSSSbSSp..',
+        '..pSSSSSSSSSSp..',
+        '..pSSSSrrSSSSp..',
+        '...pSSSSSSSSp...',
+        '....ppSSSSpp....',
+        '...cccppppccc...',
+        '..cccccyyccccc..',
+        '..cccccyyccccc..',
+        '..cccccccccccc..',
+        '..cccccccccccc..',
+        '................'
+      ];
+      const pal = {
+        p: '#ff2a85',
+        P: '#ff85ba',
+        S: '#ffd1a9',
+        b: '#120b29',
+        r: '#ff4d6d',
+        c: '#00f0ff',
+        y: '#ffe600'
+      };
+      drawMatrix(c, grid, pal, 0, 0, s, s);
+    }
+
+    function drawTitleIcons() {
+      // Estrelas
+      const starGrid = [
+        '....y....',
+        '....y....',
+        '...yyy...',
+        'yyyyyyyyy',
+        '.yyyyyyy.',
+        '..yyyyy..',
+        '.yyy.yyy.',
+        '.yy...yy.',
+        '.........'
+      ];
+      ['iconStarLeft', 'iconStarRight'].forEach((id) => {
+        const el = document.getElementById(id);
+        const c = el.getContext('2d');
+        c.clearRect(0, 0, el.width, el.height);
+        drawMatrix(c, starGrid, { y: '#ffe600' }, 2, 2, 3, 3);
+      });
+
+      // Tesoura Pixel Art
+      const scisGrid = [
+        '..ss........ss..',
+        '...ss......ss...',
+        '....ss....ss....',
+        '.....ss..ss.....',
+        '......ssss......',
+        '.......yy.......',
+        '......pppp......',
+        '....pp....pp....',
+        '...p..p..p..p...',
+        '...p..p..p..p...',
+        '....pp....pp....'
+      ];
+      const scEl = document.getElementById('iconScissors');
+      const scCtx = scEl.getContext('2d');
+      scCtx.clearRect(0, 0, scEl.width, scEl.height);
+      drawMatrix(scCtx, scisGrid, { s: '#00f0ff', y: '#ffe600', p: '#ff2a85' }, 0, 6, 3, 3);
+
+      // Mini logo
+      const mini = document.getElementById('miniLogoCanvas');
+      const mCtx = mini.getContext('2d');
+      mCtx.clearRect(0, 0, 32, 32);
+      drawMatrix(mCtx, scisGrid, { s: '#00f0ff', y: '#ffe600', p: '#ff2a85' }, 0, 5, 2, 2);
+
+      // Retratos da Cris
+      drawCrisPortrait(document.getElementById('crisPortraitTitle'));
+      drawCrisPortrait(document.getElementById('crisPortraitEval'));
+    }
+
+    // Gerador dos 3 Avatares Retro de Demonstração (512x512)
+    function createDemoAvatarCanvas(variant) {
+      const av = document.createElement('canvas');
+      av.width = 512;
+      av.height = 512;
+      const c = av.getContext('2d');
+      c.imageSmoothingEnabled = false;
+
+      const presets = [
+        { bg1: '#231554', bg2: '#3d227a', skin: '#f5c29b', shade: '#d99b72', shirt: '#00f0ff', eyes: '#120b29', blush: '#ff70a6' },
+        { bg1: '#143347', bg2: '#1f546b', skin: '#c68652', shade: '#9e6234', shirt: '#ff2a85', eyes: '#120b29', blush: '#e06666' },
+        { bg1: '#3b1542', bg2: '#632266', skin: '#ffe0c7', shade: '#e3b896', shirt: '#ffe600', eyes: '#1a428a', blush: '#ff85b3' }
+      ];
+      const p = presets[variant % presets.length];
+
+      // Fundo quadriculado retro
+      c.fillStyle = p.bg1;
+      c.fillRect(0, 0, 512, 512);
+      c.fillStyle = p.bg2;
+      for (let y = 0; y < 512; y += 32) {
+        for (let x = 0; x < 512; x += 32) {
+          if (((x + y) / 32) % 2 === 0) c.fillRect(x, y, 32, 32);
+        }
+      }
+
+      // Ombros / T-shirt
+      c.fillStyle = p.shirt;
+      c.fillRect(128, 384, 256, 128);
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.fillRect(128, 384, 256, 16);
+
+      // Pescoço
+      c.fillStyle = p.shade;
+      c.fillRect(216, 336, 80, 64);
+
+      // Orelhas
+      c.fillStyle = p.shade;
+      c.fillRect(136, 232, 24, 48);
+      c.fillRect(352, 232, 24, 48);
+
+      // Rosto pixelado
+      c.fillStyle = p.skin;
+      c.fillRect(160, 144, 192, 208);
+      c.fillRect(176, 128, 160, 16);
+      c.fillRect(176, 352, 160, 16);
+
+      // Sombra lateral do rosto
+      c.fillStyle = p.shade;
+      c.fillRect(336, 160, 16, 176);
+
+      // Olhos
+      c.fillStyle = '#ffffff';
+      c.fillRect(196, 224, 32, 24);
+      c.fillRect(284, 224, 32, 24);
+      c.fillStyle = p.eyes;
+      c.fillRect(208, 228, 16, 16);
+      c.fillRect(296, 228, 16, 16);
+
+      // Sobrancelhas
+      c.fillStyle = '#2d1c15';
+      c.fillRect(192, 204, 40, 8);
+      c.fillRect(280, 204, 40, 8);
+
+      // Bochechas
+      c.fillStyle = p.blush;
+      c.globalAlpha = 0.45;
+      c.fillRect(184, 260, 28, 16);
+      c.fillRect(300, 260, 28, 16);
+      c.globalAlpha = 1;
+
+      // Nariz e Sorriso
+      c.fillStyle = p.shade;
+      c.fillRect(248, 248, 16, 24);
+      c.fillStyle = '#c93b5b';
+      c.fillRect(224, 296, 64, 14);
+      c.fillStyle = '#ffffff';
+      c.fillRect(234, 298, 44, 6);
+
+      return av;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RENDERIZAÇÃO DA FOTO COM FILTROS RETRO
+    // -------------------------------------------------------------------------
+    function renderPhotoToBuffer() {
+      photoCtx.clearRect(0, 0, 512, 512);
+      photoCtx.fillStyle = '#140c30';
+      photoCtx.fillRect(0, 0, 512, 512);
+
+      if (!state.photoImg) return;
+
+      const img = state.photoImg;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const scaleCover = Math.max(512 / iw, 512 / ih) * state.photoZoom;
+      const dw = iw * scaleCover;
+      const dh = ih * scaleCover;
+      const dx = (512 - dw) / 2 + state.photoX;
+      const dy = (512 - dh) / 2 + state.photoY;
+
+      photoCtx.imageSmoothingEnabled = state.filter !== 'pixel16';
+      photoCtx.drawImage(img, dx, dy, dw, dh);
+
+      if (state.filter === 'original') return;
+
+      // Filtro Pixel Art 16-bit
+      if (state.filter === 'pixel16') {
+        const px = Math.max(2, state.pixelSize);
+        const smallW = Math.max(16, Math.floor(512 / px));
+        const smallH = Math.max(16, Math.floor(512 / px));
+        const tmp = document.createElement('canvas');
+        tmp.width = smallW;
+        tmp.height = smallH;
+        const tCtx = tmp.getContext('2d');
+        tCtx.drawImage(photoBuffer, 0, 0, smallW, smallH);
+
+        // Quantização ligeira de cor para aspeto 16-bit
+        const imgData = tCtx.getImageData(0, 0, smallW, smallH);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          d[i]     = Math.round(d[i] / 32) * 32;
+          d[i + 1] = Math.round(d[i + 1] / 32) * 32;
+          d[i + 2] = Math.round(d[i + 2] / 32) * 32;
+        }
+        tCtx.putImageData(imgData, 0, 0);
+
+        photoCtx.imageSmoothingEnabled = false;
+        photoCtx.clearRect(0, 0, 512, 512);
+        photoCtx.drawImage(tmp, 0, 0, 512, 512);
+        return;
+      }
+
+      // Filtros de cor por píxel (Game Boy, Neon 80s, Sépia)
+      const imgData = photoCtx.getImageData(0, 0, 512, 512);
+      const d = imgData.data;
+
+      if (state.filter === 'gameboy') {
+        const gbPal = [
+          [15, 56, 15],
+          [48, 98, 48],
+          [139, 172, 15],
+          [155, 188, 15]
+        ];
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const idx = Math.min(3, Math.floor(lum / 64));
+          d[i]     = gbPal[idx][0];
+          d[i + 1] = gbPal[idx][1];
+          d[i + 2] = gbPal[idx][2];
+        }
+      } else if (state.filter === 'neon80') {
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          d[i]     = Math.min(255, r * 1.25 + 25);
+          d[i + 1] = Math.min(255, g * 0.72);
+          d[i + 2] = Math.min(255, b * 1.3 + 35);
+        }
+      } else if (state.filter === 'sepia') {
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          d[i]     = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+          d[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+          d[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+        }
+      }
+      photoCtx.putImageData(imgData, 0, 0);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. DESENHO DO CABELO E ACESSÓRIOS EM PIXEL ART NÍTIDA
+    // -------------------------------------------------------------------------
+    function drawHairOnContext(targetCtx, hairObj, colorObj, cx, cy, scale, widthScale, rotDeg, flip) {
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate((rotDeg * Math.PI) / 180);
+      targetCtx.scale(flip ? -widthScale : widthScale, 1);
+
+      const baseSize = 312 * scale;
+      const cell = baseSize / 24;
+      const startX = -baseSize / 2;
+      const startY = -baseSize / 2;
+
+      const palette = {
+        '1': colorObj.base,
+        '2': colorObj.shade,
+        '3': colorObj.light
+      };
+
+      drawMatrix(targetCtx, hairObj.grid, palette, startX, startY, cell, cell);
+      targetCtx.restore();
+    }
+
+    function drawAccessoryOnContext(targetCtx, accId, cx, cy, scale, widthScale, rotDeg, flip, accOffsetY) {
+      if (accId === 'none') return;
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.translate(cx, cy + accOffsetY);
+      targetCtx.rotate((rotDeg * Math.PI) / 180);
+      targetCtx.scale(flip ? -widthScale : widthScale, 1);
+
+      const cell = (312 * scale) / 24;
+      const startX = -(312 * scale) / 2;
+      const startY = -(312 * scale) / 2;
+
+      if (accId === 'glasses') {
+        const grid = [
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '....bbbbbbbbbbbbbbbb....',
+          '....bwwb..bbbb..bwwb....',
+          '....bbbb..b..b..bbbb....',
+          '.....bb..........bb.....'
+        ];
+        drawMatrix(targetCtx, grid, { b: '#090518', w: '#00f0ff' }, startX, startY, cell, cell);
+      } else if (accId === 'bandana') {
+        const grid = [
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '....rrrrrrrrrrrrrrrr....',
+          '...rrwyrrrrrrrrrrwyrr...',
+          '....rrrrrrrrrrrrrrrr....'
+        ];
+        drawMatrix(targetCtx, grid, { r: '#ff2a85', w: '#ffffff', y: '#ffe600' }, startX, startY, cell, cell);
+      } else if (accId === 'bow') {
+        const grid = [
+          '......pp........pp......',
+          '.....pppp..yy..pppp.....',
+          '.....ppppyyyyyypppp.....',
+          '......ppppyyyypppp......',
+          '........pp....pp........'
+        ];
+        drawMatrix(targetCtx, grid, { p: '#ff2a85', y: '#ffe600' }, startX, startY - cell * 1.5, cell, cell);
+      } else if (accId === 'crown') {
+        const grid = [
+          '......y....yy....y......',
+          '......yy..yyyy..yy......',
+          '......yyyyyyyyyyyy......',
+          '......yryycyyyryyy......',
+          '......yyyyyyyyyyyy......'
+        ];
+        drawMatrix(targetCtx, grid, { y: '#ffe600', r: '#ff2a85', c: '#00f0ff' }, startX, startY - cell * 2.5, cell, cell);
+      } else if (accId === 'earrings') {
+        const grid = [
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '........................',
+          '...y................y...',
+          '..yyy..............yyy..',
+          '...y................y...'
+        ];
+        drawMatrix(targetCtx, grid, { y: '#ffe600' }, startX, startY, cell, cell);
+      }
+      targetCtx.restore();
+    }
+
+    // Guia subtil de rosto para alinhamento
+    function drawFaceGuide(targetCtx) {
+      targetCtx.save();
+      targetCtx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+      targetCtx.lineWidth = 2;
+      targetCtx.setLineDash([8, 6]);
+      targetCtx.beginPath();
+      targetCtx.ellipse(256, 252, 92, 118, 0, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. LOOP DE RENDERIZAÇÃO PRINCIPAL + PARTÍCULAS PIXELADAS
+    // -------------------------------------------------------------------------
+    function renderStudio() {
+      ctx.clearRect(0, 0, 512, 512);
+      ctx.imageSmoothingEnabled = false;
+
+      // 1. Foto (com ou sem filtro)
+      ctx.drawImage(photoBuffer, 0, 0);
+
+      // 2. Guia de rosto (se ativa e não estiver em modo Antes/Depois)
+      if (state.showGuide && !state.beforeAfter) {
+        drawFaceGuide(ctx);
+      }
+
+      // 3. Cabelo e Acessório (escondidos no modo "Antes")
+      if (!state.beforeAfter) {
+        const hairObj = HAIRSTYLES.find((h) => h.id === state.hairId) || HAIRSTYLES[0];
+        const colorObj = HAIR_COLORS.find((c) => c.id === state.colorId) || HAIR_COLORS[0];
+        drawHairOnContext(
+          ctx, hairObj, colorObj,
+          state.hairX, state.hairY,
+          state.hairScale, state.hairWidth,
+          state.hairRot, state.hairFlip
+        );
+        drawAccessoryOnContext(
+          ctx, state.accessoryId,
+          state.hairX, state.hairY,
+          state.hairScale, state.hairWidth,
+          state.hairRot, state.hairFlip,
+          state.accOffsetY
+        );
+      } else {
+        // Etiqueta "ANTES"
+        ctx.fillStyle = 'rgba(18, 11, 41, 0.85)';
+        ctx.fillRect(16, 456, 128, 36);
+        ctx.strokeStyle = '#ffe600';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 456, 128, 36);
+        ctx.fillStyle = '#ffe600';
+        ctx.font = '14px "Press Start 2P", monospace';
+        ctx.fillText('ANTES', 36, 480);
+      }
+
+      // 4. Partículas pixeladas da avaliação
+      if (state.particles.length > 0) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14;
+          p.life -= 1;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+        requestAnimationFrame(renderStudio);
+      }
+    }
+
+    function spawnParticles() {
+      const colors = ['#ffe600', '#ff2a85', '#00f0ff', '#ffffff', '#39ff14'];
+      for (let i = 0; i < 55; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        state.particles.push({
+          x: 256,
+          y: 230,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: Math.random() > 0.5 ? 8 : 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 40 + Math.floor(Math.random() * 30)
+        });
+      }
+      renderStudio();
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. INTERAÇÃO DIRETA NO CANVAS (RATO & TOUCH)
+    // -------------------------------------------------------------------------
+    let isDragging = false;
+    let lastPointer = { x: 0, y: 0 };
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * 512,
+        y: ((clientY - rect.top) / rect.height) * 512
+      };
+    }
+
+    function onPointerDown(e) {
+      isDragging = true;
+      lastPointer = getCanvasCoords(e);
+      dragHint.style.display = 'none';
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) return;
+      if (e.cancelable) e.preventDefault();
+      const pt = getCanvasCoords(e);
+      const dx = pt.x - lastPointer.x;
+      const dy = pt.y - lastPointer.y;
+      lastPointer = pt;
+
+      if (state.movePhotoMode) {
+        state.photoX += dx;
+        state.photoY += dy;
+        document.getElementById('sliderPhotoY').value = Math.max(-150, Math.min(150, Math.round(state.photoY)));
+        document.getElementById('valPhotoY').textContent = Math.round(state.photoY);
+        renderPhotoToBuffer();
+      } else {
+        state.hairX += dx;
+        state.hairY += dy;
+      }
+      renderStudio();
+    }
+
+    function onPointerUp() {
+      isDragging = false;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    // -------------------------------------------------------------------------
+    // 11. CONSTRUÇÃO DA INTERFACE (AVATARES, CORTES, CORES, ACESSÓRIOS)
+    // -------------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('retroToast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function loadImageAsPhoto(imgSource) {
+      state.photoImg = imgSource;
+      state.photoZoom = 1;
+      state.photoX = 0;
+      state.photoY = 0;
+      document.getElementById('sliderPhotoZoom').value = 100;
+      document.getElementById('valPhotoZoom').textContent = '100%';
+      document.getElementById('sliderPhotoY').value = 0;
+      document.getElementById('valPhotoY').textContent = '0';
+      renderPhotoToBuffer();
+      renderStudio();
+    }
+
+    function initAvatarsUI() {
+      const row = document.getElementById('avatarsRow');
+      const names = ['Avatar Alex', 'Avatar Joana', 'Avatar Rui'];
+      names.forEach((label, idx) => {
+        const avCanvas = createDemoAvatarCanvas(idx);
+        const btn = document.createElement('button');
+        btn.className = 'avatar-choice';
+        const thumb = document.createElement('canvas');
+        thumb.width = 64;
+        thumb.height = 64;
+        const tCtx = thumb.getContext('2d');
+        tCtx.imageSmoothingEnabled = false;
+        tCtx.drawImage(avCanvas, 0, 0, 64, 64);
+
+        const span = document.createElement('span');
+        span.textContent = label;
+        btn.appendChild(thumb);
+        btn.appendChild(span);
+
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          loadImageAsPhoto(avCanvas);
+          showToast(`${label} carregado!`);
+        });
+        row.appendChild(btn);
+
+        // Carregar o primeiro avatar por defeito
+        if (idx === 0) loadImageAsPhoto(avCanvas);
+      });
+    }
+
+    function initHairGridUI() {
+      const grid = document.getElementById('hairGrid');
+      grid.innerHTML = '';
+      const currentColor = HAIR_COLORS.find((c) => c.id === state.colorId) || HAIR_COLORS[0];
+
+      HAIRSTYLES.forEach((hair) => {
+        const card = document.createElement('button');
+        card.className = 'hair-card' + (hair.id === state.hairId ? ' selected' : '');
+        card.dataset.hairId = hair.id;
+
+        const thumb = document.createElement('canvas');
+        thumb.width = 56;
+        thumb.height = 56;
+        const tCtx = thumb.getContext('2d');
+        tCtx.imageSmoothingEnabled = false;
+        drawHairOnContext(tCtx, hair, currentColor, 28, 30, 0.16, 1, 0, false);
+
+        const label = document.createElement('span');
+        label.textContent = hair.name;
+        card.appendChild(thumb);
+        card.appendChild(label);
+
+        card.addEventListener('click', () => {
+          state.hairId = hair.id;
+          SoundFX.snip();
+          document.querySelectorAll('.hair-card').forEach((el) => el.classList.remove('selected'));
+          card.classList.add('selected');
+          renderStudio();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function initColorsUI() {
+      const grid = document.getElementById('colorsGrid');
+      HAIR_COLORS.forEach((col) => {
+        const sw = document.createElement('button');
+        sw.className = 'color-swatch' + (col.id === state.colorId ? ' selected' : '');
+        sw.style.background = col.base;
+        sw.title = col.name;
+        sw.addEventListener('click', () => {
+          state.colorId = col.id;
+          SoundFX.click();
+          document.querySelectorAll('.color-swatch').forEach((el) => el.classList.remove('selected'));
+          sw.classList.add('selected');
+          initHairGridUI();
+          renderStudio();
+        });
+        grid.appendChild(sw);
+      });
+    }
+
+    function initAccessoriesUI() {
+      const grid = document.getElementById('accessoriesGrid');
+      ACCESSORIES.forEach((acc) => {
+        const btn = document.createElement('button');
+        btn.className = 'arcade-btn small ' + (acc.id === state.accessoryId ? 'active' : 'dark');
+        btn.textContent = acc.name;
+        btn.addEventListener('click', () => {
+          state.accessoryId = acc.id;
+          SoundFX.click();
+          grid.querySelectorAll('button').forEach((b) => {
+            b.classList.remove('active');
+            b.classList.add('dark');
+          });
+          btn.classList.remove('dark');
+          btn.classList.add('active');
+          renderStudio();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. UPLOAD DE FOTO & CÂMARA (COM FALLBACK SEGURO)
+    // -------------------------------------------------------------------------
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Escolhe um ficheiro de imagem válido!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          SoundFX.shutter();
+          loadImageAsPhoto(img);
+          showToast('Foto carregada com sucesso!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('btnUploadPhoto').addEventListener('click', () => {
+      SoundFX.click();
+      fileInput.click();
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Câmara
+    let cameraStream = null;
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraVideo = document.getElementById('cameraVideo');
+
+    function closeCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+      cameraModal.classList.remove('open');
+    }
+
+    document.getElementById('btnOpenCamera').addEventListener('click', async () => {
+      SoundFX.click();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Câmara indisponível neste navegador.');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+        cameraModal.classList.add('open');
+      } catch (err) {
+        showToast('Sem permissão ou câmara não detetada.');
+      }
+    });
+
+    document.getElementById('btnCancelCamera').addEventListener('click', () => {
+      SoundFX.click();
+      closeCamera();
+    });
+
+    document.getElementById('btnTakeSnapshot').addEventListener('click', () => {
+      SoundFX.shutter();
+      const snap = document.createElement('canvas');
+      snap.width = 512;
+      snap.height = 512;
+      const sCtx = snap.getContext('2d');
+      const vw = cameraVideo.videoWidth || 512;
+      const vh = cameraVideo.videoHeight || 512;
+      const side = Math.min(vw, vh);
+      const sx = (vw - side) / 2;
+      const sy = (vh - side) / 2;
+      sCtx.translate(512, 0);
+      sCtx.scale(-1, 1);
+      sCtx.drawImage(cameraVideo, sx, sy, side, side, 0, 0, 512, 512);
+      closeCamera();
+      loadImageAsPhoto(snap);
+      showToast('Foto capturada!');
+    });
+
+    // -------------------------------------------------------------------------
+    // 13. AVALIAÇÃO DA CRIS & EXPORTAÇÃO EM PNG COM MOLDURA ARCADE
+    // -------------------------------------------------------------------------
+    function openEvaluation() {
+      SoundFX.fanfare();
+      spawnParticles();
+
+      const hair = HAIRSTYLES.find((h) => h.id === state.hairId) || HAIRSTYLES[0];
+      const color = HAIR_COLORS.find((c) => c.id === state.colorId) || HAIR_COLORS[0];
+      const acc = ACCESSORIES.find((a) => a.id === state.accessoryId);
+
+      // Pontuação divertida e determinística com um toque aleatório
+      const styleScore = Math.min(100, 82 + Math.floor(Math.random() * 19));
+      const attitudeScore = Math.min(100, 80 + Math.floor(Math.random() * 21));
+      const vibeScore = Math.min(100, 84 + Math.floor(Math.random() * 17));
+      const avg = (styleScore + attitudeScore + vibeScore) / 3;
+
+      let grade = 'A';
+      if (avg >= 95) grade = 'S+';
+      else if (avg >= 91) grade = 'S';
+      else if (avg >= 87) grade = 'A+';
+
+      const accPhrase = acc && acc.id !== 'none'
+        ? ` E esse toque de ${acc.name.toLowerCase()} elevou tudo para outro nível!`
+        : ' Experimenta juntar uns óculos ou uma coroa para brilhar ainda mais!';
+
+      const comment = `Uau! O corte "${hair.name}" em ${color.name.toLowerCase()} fica-te mesmo a matar — um visual ${hair.vibe}!${accPhrase}`;
+
+      document.getElementById('evalGrade').textContent = grade;
+      document.getElementById('statStyleVal').textContent = styleScore;
+      document.getElementById('statAttitudeVal').textContent = attitudeScore;
+      document.getElementById('statVibeVal').textContent = vibeScore;
+      document.getElementById('evalComment').textContent = comment;
+
+      document.getElementById('evalModal').classList.add('open');
+
+      // Animar barras
+      setTimeout(() => {
+        document.getElementById('barStyle').style.width = styleScore + '%';
+        document.getElementById('barAttitude').style.width = attitudeScore + '%';
+        document.getElementById('barVibe').style.width = vibeScore + '%';
+      }, 60);
+    }
+
+    function exportLookPng() {
+      SoundFX.shutter();
+      const out = document.createElement('canvas');
+      out.width = 600;
+      out.height = 680;
+      const oCtx = out.getContext('2d');
+      oCtx.imageSmoothingEnabled = false;
+
+      // Fundo da moldura arcade
+      oCtx.fillStyle = '#120b29';
+      oCtx.fillRect(0, 0, 600, 680);
+
+      // Bordas néon
+      oCtx.strokeStyle = '#ff2a85';
+      oCtx.lineWidth = 8;
+      oCtx.strokeRect(12, 12, 576, 656);
+      oCtx.strokeStyle = '#00f0ff';
+      oCtx.lineWidth = 4;
+      oCtx.strokeRect(24, 24, 552, 632);
+
+      // Composição final limpa (sem guia de rosto)
+      const prevGuide = state.showGuide;
+      const prevBefore = state.beforeAfter;
+      state.showGuide = false;
+      state.beforeAfter = false;
+      renderStudio();
+      oCtx.drawImage(canvas, 44, 44, 512, 512);
+      state.showGuide = prevGuide;
+      state.beforeAfter = prevBefore;
+      renderStudio();
+
+      // Moldura interna da foto
+      oCtx.strokeStyle = '#ffe600';
+      oCtx.lineWidth = 4;
+      oCtx.strokeRect(44, 44, 512, 512);
+
+      // Selo "CRIS - HAIRSTYLIST" no rodapé
+      const hair = HAIRSTYLES.find((h) => h.id === state.hairId) || HAIRSTYLES[0];
+      const color = HAIR_COLORS.find((c) => c.id === state.colorId) || HAIR_COLORS[0];
+
+      oCtx.fillStyle = '#ffe600';
+      oCtx.font = 'bold 20px "Press Start 2P", monospace';
+      oCtx.textAlign = 'center';
+      oCtx.fillText('CRIS - HAIRSTYLIST', 300, 602);
+
+      oCtx.fillStyle = '#00f0ff';
+      oCtx.font = '24px "VT323", monospace';
+      oCtx.fillText(`${hair.name.toUpperCase()} • ${color.name.toUpperCase()}`, 300, 636);
+
+      const link = document.createElement('a');
+      link.download = `cris-hairstylist-${hair.id}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('Look guardado em PNG!');
+    }
+
+    // -------------------------------------------------------------------------
+    // 14. EVENTOS DE NAVEGAÇÃO E CONTROLOS
+    // -------------------------------------------------------------------------
+    document.getElementById('btnStartGame').addEventListener('click', () => {
+      SoundFX.fanfare();
+      document.getElementById('titleScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      renderPhotoToBuffer();
+      renderStudio();
+    });
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      SoundFX.click();
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('titleScreen').style.display = 'flex';
+    });
+
+    document.getElementById('btnToggleCrt').addEventListener('click', (e) => {
+      SoundFX.click();
+      const overlay = document.getElementById('crtOverlay');
+      const isOff = overlay.classList.toggle('off');
+      e.target.textContent = isOff ? 'CRT: OFF' : 'CRT: ON';
+    });
+
+    document.getElementById('btnToggleSound').addEventListener('click', (e) => {
+      const on = SoundFX.toggle();
+      e.target.textContent = on ? 'SOM: ON' : 'SOM: OFF';
+      e.target.classList.toggle('cyan', on);
+      e.target.classList.toggle('dark', !on);
+    });
+
+    // Separadores (Tabs)
+    document.querySelectorAll('.tabs-bar button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        document.querySelectorAll('.tabs-bar button').forEach((b) => {
+          b.classList.remove('active');
+          b.classList.add('dark');
+        });
+        btn.classList.remove('dark');
+        btn.classList.add('active');
+
+        document.querySelectorAll('.tab-content').forEach((tc) => tc.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Guia de rosto
+    document.getElementById('btnToggleGuide').addEventListener('click', (e) => {
+      SoundFX.click();
+      state.showGuide = !state.showGuide;
+      e.target.textContent = state.showGuide ? 'GUIA: ON' : 'GUIA: OFF';
+      renderStudio();
+    });
+
+    // Modo Mover Foto vs Mover Cabelo
+    document.getElementById('btnMovePhotoMode').addEventListener('click', (e) => {
+      SoundFX.click();
+      state.movePhotoMode = !state.movePhotoMode;
+      e.target.textContent = state.movePhotoMode ? 'MOVER FOTO: ON' : 'MOVER FOTO: OFF';
+      e.target.classList.toggle('active', state.movePhotoMode);
+      e.target.classList.toggle('dark', !state.movePhotoMode);
+      stageModeBadge.textContent = state.movePhotoMode ? 'MODO: MOVER FOTO' : 'MODO: MOVER CABELO';
+    });
+
+    // Sliders da Foto
+    document.getElementById('sliderPhotoZoom').addEventListener('input', (e) => {
+      state.photoZoom = Number(e.target.value) / 100;
+      document.getElementById('valPhotoZoom').textContent = e.target.value + '%';
+      renderPhotoToBuffer();
+      renderStudio();
+    });
+
+    document.getElementById('sliderPhotoY').addEventListener('input', (e) => {
+      state.photoY = Number(e.target.value);
+      document.getElementById('valPhotoY').textContent = e.target.value;
+      renderPhotoToBuffer();
+      renderStudio();
+    });
+
+    // Filtros Retro
+    document.querySelectorAll('#filtersGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('#filtersGrid button').forEach((b) => {
+          b.classList.remove('active');
+          b.classList.add('dark');
+        });
+        btn.classList.remove('dark');
+        btn.classList.add('active');
+        document.getElementById('pixelIntensityWrap').style.display =
+          state.filter === 'pixel16' ? 'flex' : 'none';
+        renderPhotoToBuffer();
+        renderStudio();
+      });
+    });
+
+    document.getElementById('sliderPixelSize').addEventListener('input', (e) => {
+      state.pixelSize = Number(e.target.value);
+      document.getElementById('valPixelSize').textContent = e.target.value + 'px';
+      renderPhotoToBuffer();
+      renderStudio();
+    });
+
+    // Sliders do Cabelo e Acessório
+    document.getElementById('sliderHairScale').addEventListener('input', (e) => {
+      state.hairScale = Number(e.target.value) / 100;
+      document.getElementById('valHairScale').textContent = e.target.value + '%';
+      renderStudio();
+    });
+
+    document.getElementById('sliderHairWidth').addEventListener('input', (e) => {
+      state.hairWidth = Number(e.target.value) / 100;
+      document.getElementById('valHairWidth').textContent = e.target.value + '%';
+      renderStudio();
+    });
+
+    document.getElementById('sliderHairRot').addEventListener('input', (e) => {
+      state.hairRot = Number(e.target.value);
+      document.getElementById('valHairRot').textContent = e.target.value + '°';
+      renderStudio();
+    });
+
+    document.getElementById('sliderAccY').addEventListener('input', (e) => {
+      state.accOffsetY = Number(e.target.value);
+      document.getElementById('valAccY').textContent = e.target.value;
+      renderStudio();
+    });
+
+    document.getElementById('btnFlipHair').addEventListener('click', () => {
+      SoundFX.click();
+      state.hairFlip = !state.hairFlip;
+      renderStudio();
+    });
+
+    document.getElementById('btnResetHair').addEventListener('click', () => {
+      SoundFX.click();
+      state.hairX = 256;
+      state.hairY = 225;
+      state.hairScale = 1;
+      state.hairWidth = 1;
+      state.hairRot = 0;
+      state.hairFlip = false;
+      state.accOffsetY = 0;
+      document.getElementById('sliderHairScale').value = 100;
+      document.getElementById('valHairScale').textContent = '100%';
+      document.getElementById('sliderHairWidth').value = 100;
+      document.getElementById('valHairWidth').textContent = '100%';
+      document.getElementById('sliderHairRot').value = 0;
+      document.getElementById('valHairRot').textContent = '0°';
+      document.getElementById('sliderAccY').value = 0;
+      document.getElementById('valAccY').textContent = '0';
+      renderStudio();
+    });
+
+    // Botão Aleatório (Surpresa da Cris!)
+    document.getElementById('btnRandomize').addEventListener('click', () => {
+      SoundFX.snip();
+      const randHair = HAIRSTYLES[Math.floor(Math.random() * HAIRSTYLES.length)];
+      const randColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+      const randAcc = ACCESSORIES[Math.floor(Math.random() * ACCESSORIES.length)];
+
+      state.hairId = randHair.id;
+      state.colorId = randColor.id;
+      state.accessoryId = randAcc.id;
+
+      initHairGridUI();
+      document.querySelectorAll('.color-swatch').forEach((el, idx) => {
+        el.classList.toggle('selected', HAIR_COLORS[idx].id === state.colorId);
+      });
+      document.querySelectorAll('#accessoriesGrid button').forEach((b, idx) => {
+        const isSel = ACCESSORIES[idx].id === state.accessoryId;
+        b.classList.toggle('active', isSel);
+        b.classList.toggle('dark', !isSel);
+      });
+      renderStudio();
+      showToast(`Surpresa da Cris: ${randHair.name}!`);
+    });
+
+    // Antes / Depois
+    document.getElementById('btnBeforeAfter').addEventListener('click', (e) => {
+      SoundFX.click();
+      state.beforeAfter = !state.beforeAfter;
+      e.target.classList.toggle('active', state.beforeAfter);
+      e.target.classList.toggle('dark', !state.beforeAfter);
+      renderStudio();
+    });
+
+    // Avaliação e Guardar
+    document.getElementById('btnEvaluate').addEventListener('click', openEvaluation);
+    document.getElementById('btnCloseEval').addEventListener('click', () => {
+      SoundFX.click();
+      document.getElementById('evalModal').classList.remove('open');
+    });
+    document.getElementById('btnSavePng').addEventListener('click', exportLookPng);
+    document.getElementById('btnSaveFromEval').addEventListener('click', exportLookPng);
+
+    // -------------------------------------------------------------------------
+    // 15. INICIALIZAÇÃO
+    // -------------------------------------------------------------------------
+    window.onload = function () {
+      drawTitleIcons();
+      initAvatarsUI();
+      initHairGridUI();
+      initColorsUI();
+      initAccessoriesUI();
+      renderPhotoToBuffer();
+      renderStudio();
+    };
+  </script>
+</body>
+</html>

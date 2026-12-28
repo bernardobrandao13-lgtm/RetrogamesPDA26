@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pluricosmética - Jogo Retro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --magenta: #e6007e;
+      --magenta-dark: #a8005b;
+      --magenta-light: #ff4da6;
+      --plum: #2b103a;
+      --plum-deep: #170821;
+      --cream: #fff5fa;
+      --ink: #110618;
+      --gold: #ffd700;
+      --gold-dark: #c99700;
+      --green: #2ecc71;
+      --green-dark: #1e874b;
+      --red: #ff3860;
+      --red-dark: #b81d3d;
+      --pixel-font: 'Press Start 2P', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--pixel-font);
+      background-color: var(--plum-deep);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(230, 0, 126, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(255, 215, 0, 0.1) 0%, transparent 45%);
+      color: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    /* Subtle CRT scanline overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.12) 0px,
+        rgba(0, 0, 0, 0.12) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 999;
+    }
+
+    /* Main Retro Console Frame */
+    .game-shell {
+      width: 100%;
+      max-width: 820px;
+      background: var(--plum);
+      border: 4px solid var(--cream);
+      box-shadow:
+        0 0 0 4px var(--ink),
+        0 0 0 8px var(--magenta),
+        0 18px 45px rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Status Bar */
+    .hud-bar {
+      background: var(--ink);
+      border-bottom: 4px solid var(--magenta);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ana-mini-avatar {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--gold);
+      background: var(--plum);
+      image-rendering: pixelated;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .hud-name {
+      color: var(--magenta-light);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .hud-level {
+      color: var(--gold);
+      font-size: 11px;
+      background: rgba(255, 215, 0, 0.12);
+      border: 2px solid var(--gold);
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+
+    .hud-btn {
+      font-family: var(--pixel-font);
+      font-size: 10px;
+      color: var(--cream);
+      background: var(--plum);
+      border: 2px solid var(--cream);
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .hud-btn:hover {
+      background: var(--magenta);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Title Screen */
+    .title-screen {
+      padding: 28px 20px 24px;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+      background:
+        linear-gradient(180deg, #2b103a 0%, #1a0924 100%);
+    }
+
+    .retro-badge {
+      background: var(--magenta);
+      color: var(--cream);
+      padding: 6px 14px;
+      font-size: 9px;
+      border: 2px solid var(--cream);
+      box-shadow: 3px 3px 0 var(--ink);
+      letter-spacing: 1px;
+    }
+
+    .title-logo {
+      font-size: clamp(20px, 5vw, 34px);
+      color: var(--cream);
+      text-shadow:
+        4px 4px 0 var(--magenta),
+        7px 7px 0 var(--ink);
+      letter-spacing: 2px;
+      line-height: 1.3;
+    }
+
+    .title-subtitle {
+      font-size: clamp(9px, 2.2vw, 12px);
+      color: var(--gold);
+      line-height: 1.6;
+      max-width: 560px;
+    }
+
+    .title-preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: rgba(17, 6, 24, 0.7);
+      border: 3px solid var(--magenta);
+      padding: 14px 20px;
+      border-radius: 6px;
+      flex-wrap: wrap;
+    }
+
+    .title-portrait-canvas {
+      width: 84px;
+      height: 84px;
+      border: 3px solid var(--gold);
+      background: #3a174f;
+      image-rendering: pixelated;
+    }
+
+    .title-intro-text {
+      text-align: left;
+      max-width: 360px;
+      font-size: 10px;
+      line-height: 1.8;
+      color: var(--cream);
+    }
+
+    .retro-btn {
+      font-family: var(--pixel-font);
+      font-size: 14px;
+      padding: 14px 28px;
+      color: var(--cream);
+      background: linear-gradient(180deg, var(--magenta-light) 0%, var(--magenta) 60%, var(--magenta-dark) 100%);
+      border: 3px solid var(--cream);
+      box-shadow: 0 5px 0 var(--ink), 0 8px 18px rgba(230, 0, 126, 0.45);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+    }
+
+    .retro-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .retro-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .retro-btn.green {
+      background: linear-gradient(180deg, #42e688 0%, var(--green) 60%, var(--green-dark) 100%);
+      color: var(--ink);
+    }
+
+    .retro-btn.gold {
+      background: linear-gradient(180deg, #ffe766 0%, var(--gold) 60%, var(--gold-dark) 100%);
+      color: var(--ink);
+    }
+
+    .upload-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .upload-label {
+      font-size: 9px;
+      color: #d7b8e8;
+      border: 2px dashed rgba(255, 245, 250, 0.45);
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .upload-label:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255, 215, 0, 0.08);
+    }
+
+    #photoUpload {
+      display: none;
+    }
+
+    .upload-status {
+      font-size: 8px;
+      color: var(--green);
+      min-height: 12px;
+    }
+
+    /* Gameplay Screen */
+    .canvas-stage {
+      width: 100%;
+      background: #1a0924;
+      border-bottom: 4px solid var(--ink);
+      position: relative;
+      aspect-ratio: 2 / 1;
+      max-height: 360px;
+      overflow: hidden;
+    }
+
+    #storeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* RPG Dialogue Box */
+    .dialogue-area {
+      padding: 14px;
+      background: var(--plum-deep);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rpg-box {
+      background: var(--cream);
+      color: var(--ink);
+      border: 4px solid var(--ink);
+      box-shadow: inset 0 0 0 3px var(--magenta);
+      border-radius: 6px;
+      padding: 12px 14px;
+      min-height: 82px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .speaker-tag {
+      display: inline-block;
+      background: var(--magenta);
+      color: var(--cream);
+      font-size: 9px;
+      padding: 4px 8px;
+      border: 2px solid var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .dialogue-text {
+      font-size: clamp(9px, 2.2vw, 11px);
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    /* Product Options Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      .hud-bar {
+        font-size: 9px;
+      }
+    }
+
+    .option-btn {
+      font-family: var(--pixel-font);
+      text-align: left;
+      background: #2f1342;
+      color: var(--cream);
+      border: 3px solid var(--cream);
+      box-shadow: 0 4px 0 var(--ink);
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.08s, background 0.12s, border-color 0.12s;
+      min-height: 64px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #471c63;
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .option-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .option-btn.correct {
+      background: var(--green-dark);
+      border-color: var(--green);
+    }
+
+    .option-btn.wrong {
+      background: var(--red-dark);
+      border-color: var(--red);
+    }
+
+    .option-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      background: rgba(17, 6, 24, 0.55);
+      border: 2px solid rgba(255, 245, 250, 0.3);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .option-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .option-brand {
+      font-size: 8px;
+      color: var(--gold);
+      line-height: 1.3;
+    }
+
+    .option-name {
+      font-size: 9px;
+      color: var(--cream);
+      line-height: 1.45;
+    }
+
+    /* Overlay Modals (Level Clear, Game Over, Victory) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 6, 24, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--plum);
+      border: 4px solid var(--cream);
+      box-shadow: 0 0 0 4px var(--ink), 0 12px 30px rgba(0, 0, 0, 0.8);
+      border-radius: 8px;
+      padding: 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-title {
+      font-size: clamp(14px, 3.5vw, 18px);
+      line-height: 1.4;
+    }
+
+    .modal-title.win { color: var(--green); }
+    .modal-title.lose { color: var(--red); }
+    .modal-title.champion { color: var(--gold); }
+
+    .modal-body {
+      font-size: 10px;
+      line-height: 1.8;
+      color: var(--cream);
+      background: rgba(17, 6, 24, 0.65);
+      border: 2px solid rgba(255, 245, 250, 0.25);
+      padding: 12px;
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    .modal-highlight {
+      color: var(--gold);
+      display: block;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <div class="game-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <canvas id="hudAvatar" class="ana-mini-avatar" width="24" height="24" title="Ana"></canvas>
+        <div class="hud-name">ANA<br><span style="color:#fff5fa;font-size:8px;">PLURICOSMÉTICA</span></div>
+      </div>
+      <div id="hudLevel" class="hud-level">NÍVEL 1/10</div>
+      <button id="soundToggle" class="hud-btn" type="button">SOM: ON</button>
+    </header>
+
+    <!-- TITLE SCREEN -->
+    <section id="titleScreen" class="screen title-screen active">
+      <div class="retro-badge">EDIÇÃO 16-BIT • PORTUGAL</div>
+      <h1 class="title-logo">PLURICOSMÉTICA</h1>
+      <p class="title-subtitle">Ajuda a Ana a aconselhar o produto perfeito para cada cliente da loja!</p>
+
+      <div class="title-preview-box">
+        <canvas id="titlePortrait" class="title-portrait-canvas" width="32" height="32"></canvas>
+        <div class="title-intro-text">
+          10 clientes exigentes vão entrar na loja.<br><br>
+          • Acerta no produto certo para avançar.<br>
+          • Se errares, o turno termina logo!<br>
+          • Chega ao Nível 10 para seres Funcionária do Mês!
+        </div>
+      </div>
+
+      <button id="startBtn" class="retro-btn" type="button">▶ INICIAR TURNO</button>
+
+      <div class="upload-wrapper">
+        <label for="photoUpload" class="upload-label">📷 Carregar Foto da Ana (Opcional)</label>
+        <input type="file" id="photoUpload" accept="image/*" />
+        <div id="uploadStatus" class="upload-status"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="gameScreen" class="screen">
+      <div class="canvas-stage">
+        <canvas id="storeCanvas" width="320" height="160"></canvas>
+      </div>
+
+      <div class="dialogue-area">
+        <div id="dialogueBox" class="rpg-box" title="Clica para acelerar o texto">
+          <div id="speakerTag" class="speaker-tag">CLIENTE</div>
+          <div id="dialogueText" class="dialogue-text"></div>
+        </div>
+
+        <div id="optionsGrid" class="options-grid"></div>
+      </div>
+    </section>
+
+    <!-- MODAL OVERLAY (Level Clear / Game Over / Victory) -->
+    <div id="modalBackdrop" class="modal-backdrop">
+      <div class="modal-card">
+        <div id="modalIcon" style="font-size:32px;"></div>
+        <h2 id="modalTitle" class="modal-title"></h2>
+        <div id="modalBody" class="modal-body"></div>
+        <button id="modalActionBtn" class="retro-btn" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 8-BIT WEB AUDIO SYNTHESIZER
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function init() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+
+      function playTone(freq, duration, type = 'square', volume = 0.08, delay = 0) {
+        if (!enabled) return;
+        init();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          if (enabled) playTone(660, 0.08, 'square', 0.07);
+          return enabled;
+        },
+        click: () => playTone(520, 0.05, 'square', 0.05),
+        typeTick: () => playTone(880 + Math.random() * 120, 0.02, 'square', 0.02),
+        doorChime: () => {
+          playTone(784, 0.12, 'triangle', 0.09, 0);
+          playTone(659, 0.22, 'triangle', 0.09, 0.13);
+        },
+        success: () => {
+          playTone(523.25, 0.1, 'square', 0.08, 0);
+          playTone(659.25, 0.1, 'square', 0.08, 0.1);
+          playTone(783.99, 0.1, 'square', 0.08, 0.2);
+          playTone(1046.5, 0.28, 'square', 0.09, 0.3);
+        },
+        fail: () => {
+          playTone(311.13, 0.16, 'sawtooth', 0.09, 0);
+          playTone(277.18, 0.16, 'sawtooth', 0.09, 0.16);
+          playTone(233.08, 0.16, 'sawtooth', 0.09, 0.32);
+          playTone(185.0, 0.4, 'sawtooth', 0.1, 0.48);
+        },
+        victory: () => {
+          const notes = [523, 659, 784, 1046, 784, 1046, 1318];
+          const times = [0, 0.12, 0.24, 0.36, 0.52, 0.64, 0.8];
+          notes.forEach((n, i) => playTone(n, i === notes.length - 1 ? 0.45 : 0.12, 'square', 0.09, times[i]));
+        }
+      };
+    })();
+
+    /* =========================================================================
+       2. PIXEL-ART SVG PRODUCT ICONS
+       ========================================================================= */
+    function getProductIconSVG(type) {
+      const icons = {
+        nail: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="6" y="1" width="4" height="5" fill="#110618"/>
+          <rect x="7" y="2" width="2" height="3" fill="#444"/>
+          <rect x="4" y="6" width="8" height="8" fill="#e6007e"/>
+          <rect x="5" y="7" width="2" height="5" fill="#ff80c4"/>
+          <rect x="4" y="13" width="8" height="2" fill="#a8005b"/>
+        </svg>`,
+        shampoo: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="6" y="1" width="4" height="2" fill="#ffd700"/>
+          <rect x="4" y="3" width="8" height="12" fill="#ff4da6"/>
+          <rect x="5" y="5" width="6" height="5" fill="#fff5fa"/>
+          <rect x="6" y="6" width="4" height="2" fill="#e6007e"/>
+        </svg>`,
+        clipper: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="4" y="2" width="8" height="3" fill="#cfd8dc"/>
+          <rect x="5" y="1" width="1" height="2" fill="#90a4ae"/>
+          <rect x="7" y="1" width="1" height="2" fill="#90a4ae"/>
+          <rect x="9" y="1" width="1" height="2" fill="#90a4ae"/>
+          <rect x="5" y="5" width="6" height="9" fill="#c62828"/>
+          <rect x="6" y="7" width="4" height="4" fill="#ffd700"/>
+        </svg>`,
+        dryer: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="2" y="4" width="9" height="5" fill="#212121"/>
+          <rect x="11" y="5" width="3" height="3" fill="#e6007e"/>
+          <rect x="4" y="9" width="3" height="6" fill="#424242"/>
+          <rect x="4" y="5" width="5" height="2" fill="#616161"/>
+        </svg>`,
+        mask: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="3" y="4" width="10" height="3" fill="#ffd700"/>
+          <rect x="2" y="7" width="12" height="7" fill="#7b1fa2"/>
+          <rect x="4" y="9" width="8" height="3" fill="#fff5fa"/>
+        </svg>`,
+        treatment: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="6" y="1" width="4" height="2" fill="#110618"/>
+          <rect x="5" y="3" width="6" height="12" fill="#fff5fa"/>
+          <rect x="6" y="6" width="4" height="4" fill="#110618"/>
+          <rect x="7" y="7" width="2" height="2" fill="#ffd700"/>
+        </svg>`,
+        oil: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="6" y="1" width="4" height="3" fill="#5d4037"/>
+          <rect x="4" y="4" width="8" height="10" fill="#ffb300"/>
+          <rect x="5" y="6" width="2" height="5" fill="#ffe082"/>
+          <rect x="5" y="12" width="6" height="2" fill="#ff8f00"/>
+        </svg>`,
+        color: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="4" y="2" width="8" height="10" fill="#d81b60"/>
+          <rect x="5" y="4" width="6" height="4" fill="#fff5fa"/>
+          <rect x="6" y="12" width="4" height="3" fill="#cfd8dc"/>
+        </svg>`,
+        lamp: `<svg viewBox="0 0 16 16" width="24" height="24" style="image-rendering:pixelated">
+          <rect x="2" y="5" width="12" height="7" fill="#fff5fa"/>
+          <rect x="4" y="8" width="8" height="4" fill="#7c4dff"/>
+          <rect x="3" y="12" width="10" height="2" fill="#bdbdbd"/>
+        </svg>`
+      };
+      return icons[type] || icons.treatment;
+    }
+
+    /* =========================================================================
+       3. GAME DATA: 10 PROGRESSIVE LEVELS (REAL PLURICOSMÉTICA PRODUCTS)
+       ========================================================================= */
+    const LEVELS = [
+      {
+        customerName: "MARIANA",
+        customerStyle: { hair: "#5d3a1a", skin: "#f5cba7", shirt: "#e91e63", hairStyle: "long" },
+        request: "Olá Ana! Quero pintar as unhas em casa com um verniz de gel duradouro para secar na minha lâmpada LED. O que me aconselhas?",
+        correct: {
+          brand: "Andreia Professional",
+          name: "The Gel Polish",
+          icon: "nail",
+          reason: "O Andreia Professional The Gel Polish é um verniz de gel de alta durabilidade formulado especialmente para catalisar em lâmpada LED/UV."
+        },
+        distractors: [
+          { brand: "L'Oréal Professionnel", name: "Vitamino Color Champô", icon: "shampoo" },
+          { brand: "Wahl", name: "Super Taper", icon: "clipper" },
+          { brand: "Anadia", name: "Leite de Limpeza", icon: "treatment" }
+        ]
+      },
+      {
+        customerName: "SOFIA",
+        customerStyle: { hair: "#f4d03f", skin: "#fad7a0", shirt: "#8e44ad", hairStyle: "bob" },
+        request: "Socorro! Fiz uma descoloração e o meu cabelo ficou muito danificado e quebradiço. Preciso de algo que reconstrua mesmo as ligações capilares!",
+        correct: {
+          brand: "Olaplex",
+          name: "Nº 3 Hair Perfector",
+          icon: "treatment",
+          reason: "O Olaplex Nº 3 Hair Perfector é o tratamento icónico para usar em casa que repara e reconstrói as ligações dissulfeto danificadas pela descoloração."
+        },
+        distractors: [
+          { brand: "Andreia Professional", name: "Base Coat", icon: "nail" },
+          { brand: "Babyliss Pro", name: "Secador Caruso", icon: "dryer" },
+          { brand: "Anadia", name: "Esfoliante Corporal", icon: "mask" }
+        ]
+      },
+      {
+        customerName: "TIAGO (BARBEIRO)",
+        customerStyle: { hair: "#212121", skin: "#e5b887", shirt: "#2c3e50", hairStyle: "short", beard: true },
+        request: "Boas! Sou barbeiro e preciso de uma máquina de corte profissional sem fios que seja impecável para fazer degradês (fades) perfeitos.",
+        correct: {
+          brand: "Wahl",
+          name: "Magic Clip Cordless",
+          icon: "clipper",
+          reason: "A Wahl Magic Clip Cordless é a máquina sem fios de referência nas barbearias, equipada com lâmina Stagger-Tooth ideal para fades sem marcas."
+        },
+        distractors: [
+          { brand: "Revlon Professional", name: "UniqOne", icon: "treatment" },
+          { brand: "Farmavita", name: "Argan Sublime Elixir", icon: "oil" },
+          { brand: "Kelly K", name: "Top Coat", icon: "nail" }
+        ]
+      },
+      {
+        customerName: "INÊS",
+        customerStyle: { hair: "#3e2723", skin: "#d2996c", shirt: "#00acc1", hairStyle: "curly" },
+        request: "Olá! Os meus caracóis estão super secos e sem forma. Quero uma máscara bem nutritiva para definir os cachos!",
+        correct: {
+          brand: "Novex",
+          name: "Meus Cachos de Cinema Máscara",
+          icon: "mask",
+          reason: "A máscara Novex Meus Cachos de Cinema nutre profundamente com óleos vegetais e devolve definição, brilho e maciez aos cabelos encaracolados."
+        },
+        distractors: [
+          { brand: "Wella Professionals", name: "Koleston Perfect", icon: "color" },
+          { brand: "Wahl", name: "Detailer", icon: "clipper" },
+          { brand: "Andreia Professional", name: "Primer Sem Ácido", icon: "nail" }
+        ]
+      },
+      {
+        customerName: "CLÁUDIA",
+        customerStyle: { hair: "#b71c1c", skin: "#f5cba7", shirt: "#2e7d32", hairStyle: "long" },
+        request: "Acabei de pintar o cabelo de ruivo no cabeleireiro! Quero um champô que proteja a cor e prolongue o brilho da coloração.",
+        correct: {
+          brand: "L'Oréal Professionnel",
+          name: "Série Expert Vitamino Color Champô",
+          icon: "shampoo",
+          reason: "O Vitamino Color com Resveratrol protege a cor do desbotamento até 8 semanas e deixa o cabelo pintado super luminoso."
+        },
+        distractors: [
+          { brand: "L'Oréal Professionnel", name: "Série Expert Silver Champô", icon: "shampoo" },
+          { brand: "Olaplex", name: "Nº 7 Bonding Oil", icon: "oil" },
+          { brand: "Inoar", name: "Cicatrifios Leave-in", icon: "treatment" }
+        ]
+      },
+      {
+        customerName: "BEATRIZ",
+        customerStyle: { hair: "#fff176", skin: "#fbeee6", shirt: "#5e35b1", hairStyle: "long" },
+        request: "O meu cabelo loiro está a ficar com uns tons amarelados indesejados. O que posso usar no duche para matizar a cor?",
+        correct: {
+          brand: "L'Oréal Professionnel",
+          name: "Série Expert Silver Champô",
+          icon: "shampoo",
+          reason: "O L'Oréal Professionnel Silver contém pigmentos violeta que neutralizam imediatamente os reflexos amarelados em cabelos loiros ou grisalhos."
+        },
+        distractors: [
+          { brand: "L'Oréal Professionnel", name: "Absolut Repair Champô", icon: "shampoo" },
+          { brand: "Novex", name: "Óleo de Coco", icon: "oil" },
+          { brand: "Farmavita", name: "Amethyste Hydrate", icon: "shampoo" }
+        ]
+      },
+      {
+        customerName: "RITA",
+        customerStyle: { hair: "#6d4c41", skin: "#f5cba7", shirt: "#ff7043", hairStyle: "bob" },
+        request: "Não tenho tempo para mil produtos! Quero um tratamento sem enxaguar 'tudo em um' que desembarace, proteja do calor, dê brilho e evite pontas espigadas.",
+        correct: {
+          brand: "Revlon Professional",
+          name: "UniqOne Hair Treatment",
+          icon: "treatment",
+          reason: "O Revlon UniqOne Hair Treatment é o famoso spray leave-in com 10 benefícios reais num só gesto, incluindo proteção térmica e controlo do frizz."
+        },
+        distractors: [
+          { brand: "Wella Professionals", name: "Blondor", icon: "color" },
+          { brand: "Schwarzkopf", name: "Igora Royal", icon: "color" },
+          { brand: "Olaplex", name: "Nº 4 Champô", icon: "shampoo" }
+        ]
+      },
+      {
+        customerName: "MIGUEL (CABELEIREIRO)",
+        customerStyle: { hair: "#424242", skin: "#e5b887", shirt: "#1565c0", hairStyle: "short" },
+        request: "Olá Ana! Preciso de um secador profissional bem potente, com motor AC duradouro, para fazer secagens rápidas no meu salão.",
+        correct: {
+          brand: "Babyliss Pro",
+          name: "Secador Caruso HQ",
+          icon: "dryer",
+          reason: "O Babyliss Pro Caruso HQ possui um motor AC profissional de 2400W fabricado em Itália, ideal para uso intensivo e secagem ultrarrápida."
+        },
+        distractors: [
+          { brand: "Babyliss Pro", name: "Miracurl", icon: "dryer" },
+          { brand: "Wahl", name: "Magic Clip Cordless", icon: "clipper" },
+          { brand: "Andreia Professional", name: "Lâmpada LED", icon: "lamp" }
+        ]
+      },
+      {
+        customerName: "D. HELENA",
+        customerStyle: { hair: "#cfd8dc", skin: "#f5cba7", shirt: "#ad1457", hairStyle: "bob" },
+        request: "Boa tarde, menina Ana. Procuro uma coloração permanente profissional que me garanta cobertura total dos cabelos brancos.",
+        correct: {
+          brand: "Wella Professionals",
+          name: "Koleston Perfect",
+          icon: "color",
+          reason: "A Wella Koleston Perfect é uma coloração permanente profissional de referência que oferece até 100% de cobertura de cabelos brancos com cor rica."
+        },
+        distractors: [
+          { brand: "Olaplex", name: "Nº 3 Hair Perfector", icon: "treatment" },
+          { brand: "Farmavita", name: "Argan Sublime Elixir", icon: "oil" },
+          { brand: "L'Oréal Professionnel", name: "Metal Detox", icon: "shampoo" }
+        ]
+      },
+      {
+        customerName: "CAROLINA",
+        customerStyle: { hair: "#212121", skin: "#d2996c", shirt: "#f9a825", hairStyle: "long" },
+        request: "Último pedido do dia! Sofro de frizz constante e pontas secas. Quero um óleo leve com argão para brilho imediato e suavidade!",
+        correct: {
+          brand: "Farmavita",
+          name: "Argan Sublime Elixir",
+          icon: "oil",
+          reason: "O Farmavita Argan Sublime Elixir é um óleo de argão de absorção rápida que elimina o frizz, nutre as pontas secas e deixa um brilho sedoso."
+        },
+        distractors: [
+          { brand: "L'Oréal Professionnel", name: "Série Expert Silver Champô", icon: "shampoo" },
+          { brand: "Novex", name: "Meus Cachos de Cinema Máscara", icon: "mask" },
+          { brand: "Wella Professionals", name: "Koleston Perfect", icon: "color" }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       4. ANA PORTRAIT & OPTIONAL PHOTO UPLOAD (RETRO PIXELATION)
+       ========================================================================= */
+    let customAnaCanvas = null; // 24x24 pixelated canvas if user uploads a photo
+
+    function drawDefaultAnaPortrait(ctx, size) {
+      ctx.clearRect(0, 0, size, size);
+      const s = size / 16; // scale factor for 16x16 grid
+      const px = (x, y, w, h, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.floor(x * s), Math.floor(y * s), Math.ceil(w * s), Math.ceil(h * s));
+      };
+
+      // Background
+      px(0, 0, 16, 16, "#3b1752");
+      // Hair back
+      px(3, 2, 10, 9, "#4a2511");
+      // Face
+      px(5, 4, 6, 6, "#f7cfa8");
+      // Hair bangs
+      px(4, 2, 8, 3, "#4a2511");
+      px(4, 4, 2, 2, "#4a2511");
+      px(10, 4, 2, 2, "#4a2511");
+      // Eyes
+      px(6, 6, 1, 2, "#110618");
+      px(9, 6, 1, 2, "#110618");
+      // Blush
+      px(5, 8, 1, 1, "#ff80ab");
+      px(10, 8, 1, 1, "#ff80ab");
+      // Smile
+      px(7, 8, 2, 1, "#c2185b");
+      // Uniform (magenta & black Pluricosmética)
+      px(3, 11, 10, 5, "#110618");
+      px(5, 11, 6, 5, "#e6007e");
+      // Name badge
+      px(9, 12, 2, 1, "#ffd700");
+    }
+
+    function refreshAnaPortraits() {
+      const hudCanvas = document.getElementById("hudAvatar");
+      const titleCanvas = document.getElementById("titlePortrait");
+      const hCtx = hudCanvas.getContext("2d");
+      const tCtx = titleCanvas.getContext("2d");
+      hCtx.imageSmoothingEnabled = false;
+      tCtx.imageSmoothingEnabled = false;
+
+      if (customAnaCanvas) {
+        hCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+        hCtx.drawImage(customAnaCanvas, 0, 0, hudCanvas.width, hudCanvas.height);
+        tCtx.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
+        tCtx.drawImage(customAnaCanvas, 0, 0, titleCanvas.width, titleCanvas.height);
+      } else {
+        drawDefaultAnaPortrait(hCtx, hudCanvas.width);
+        drawDefaultAnaPortrait(tCtx, titleCanvas.width);
+      }
+    }
+
+    document.getElementById("photoUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          // Create 24x24 pixelated retro version
+          const off = document.createElement("canvas");
+          off.width = 24;
+          off.height = 24;
+          const oCtx = off.getContext("2d");
+          oCtx.imageSmoothingEnabled = false;
+
+          // Center crop square
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          oCtx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 24, 24);
+
+          // Quantize colors slightly for authentic 16-bit retro look
+          const imgData = oCtx.getImageData(0, 0, 24, 24);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = Math.round(d[i] / 32) * 32;
+            d[i + 1] = Math.round(d[i + 1] / 32) * 32;
+            d[i + 2] = Math.round(d[i + 2] / 32) * 32;
+          }
+          oCtx.putImageData(imgData, 0, 0);
+
+          customAnaCanvas = off;
+          refreshAnaPortraits();
+          document.getElementById("uploadStatus").textContent = "✓ Foto da Ana aplicada com filtro retro!";
+          SoundFX.success();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    /* =========================================================================
+       5. PIXEL-ART STORE CANVAS RENDERER (320x160 CRISP 16-BIT)
+       ========================================================================= */
+    const canvas = document.getElementById("storeCanvas");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    let animFrame = 0;
+    let gameState = {
+      levelIndex: 0,
+      customerX: 330,
+      customerTargetX: 225,
+      anaMood: "idle", // idle | happy | sad
+      customerMood: "idle", // idle | happy | sad
+      sparkles: [],
+      isTyping: false,
+      fullText: "",
+      charIndex: 0,
+      typeTimer: null,
+      locked: false
+    };
+
+    function drawPixelStore() {
+      ctx.clearRect(0, 0, 320, 160);
+
+      // 1. Back Wall (warm retro cream & soft pink stripes)
+      ctx.fillStyle = "#fce4ec";
+      ctx.fillRect(0, 0, 320, 118);
+      ctx.fillStyle = "#f8bbd0";
+      for (let x = 0; x < 320; x += 24) {
+        ctx.fillRect(x, 0, 10, 118);
+      }
+
+      // 2. Floor (checkered boutique tiles)
+      for (let y = 118; y < 160; y += 14) {
+        for (let x = 0; x < 320; x += 16) {
+          const isEven = ((x / 16) + ((y - 118) / 14)) % 2 === 0;
+          ctx.fillStyle = isEven ? "#3b1752" : "#2b103a";
+          ctx.fillRect(x, y, 16, 14);
+        }
+      }
+
+      // 3. Store Sign: PLURICOSMÉTICA
+      ctx.fillStyle = "#110618";
+      ctx.fillRect(68, 6, 184, 24);
+      ctx.fillStyle = "#e6007e";
+      ctx.fillRect(70, 8, 180, 20);
+      ctx.fillStyle = "#ffd700";
+      ctx.fillRect(72, 10, 176, 1);
+      ctx.fillRect(72, 25, 176, 1);
+
+      ctx.fillStyle = "#fff5fa";
+      ctx.font = "bold 9px 'Press Start 2P', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("PLURICOSMÉTICA", 160, 22);
+
+      // 4. Left & Right Product Shelves
+      drawShelf(12, 38, 92);
+      drawShelf(216, 38, 92);
+
+      // 5. Store Entrance Doorway (far right hint)
+      ctx.fillStyle = "#4a148c";
+      ctx.fillRect(298, 42, 22, 76);
+      ctx.fillStyle = "#80deea";
+      ctx.fillRect(302, 46, 16, 48);
+      ctx.fillStyle = "#e0f7fa";
+      ctx.fillRect(304, 50, 4, 16);
+
+      // 6. Ana behind the counter
+      drawAnaSprite(92, 66);
+
+      // 7. Store Counter (foreground left-center)
+      ctx.fillStyle = "#110618";
+      ctx.fillRect(32, 98, 152, 42);
+      ctx.fillStyle = "#e6007e";
+      ctx.fillRect(34, 100, 148, 38);
+      // Counter top
+      ctx.fillStyle = "#fff5fa";
+      ctx.fillRect(30, 96, 156, 6);
+      ctx.fillStyle = "#d81b60";
+      ctx.fillRect(34, 106, 148, 4);
+      // Gold emblem on counter
+      ctx.fillStyle = "#ffd700";
+      ctx.fillRect(88, 114, 40, 14);
+      ctx.fillStyle = "#110618";
+      ctx.fillRect(90, 116, 36, 10);
+      ctx.fillStyle = "#ffd700";
+      ctx.font = "6px 'Press Start 2P', monospace";
+      ctx.fillText("PLURI", 108, 124);
+
+      // Cash register / POS on counter
+      ctx.fillStyle = "#263238";
+      ctx.fillRect(44, 84, 22, 12);
+      ctx.fillStyle = "#4dd0e1";
+      ctx.fillRect(47, 86, 16, 6);
+
+      // Little cosmetic display on counter
+      ctx.fillStyle = "#ff4081";
+      ctx.fillRect(154, 88, 6, 8);
+      ctx.fillStyle = "#ffd700";
+      ctx.fillRect(162, 86, 6, 10);
+
+      // 8. Customer Sprite
+      const level = LEVELS[gameState.levelIndex];
+      if (level) {
+        drawCustomerSprite(Math.round(gameState.customerX), 72, level.customerStyle);
+      }
+
+      // 9. Sparkles / Celebration Particles
+      gameState.sparkles.forEach((sp) => {
+        ctx.fillStyle = sp.color;
+        ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size);
+      });
+    }
+
+    function drawShelf(x, y, w) {
+      // Wooden/Plum shelf backing
+      ctx.fillStyle = "#2b103a";
+      ctx.fillRect(x, y, w, 54);
+      ctx.fillStyle = "#4a148c";
+      ctx.fillRect(x + 2, y + 2, w - 4, 50);
+
+      // 2 Shelf ledges
+      const rows = [y + 22, y + 46];
+      const bottleColors = ["#e6007e", "#ffd700", "#00bcd4", "#ab47bc", "#ff7043", "#66bb6a", "#ec407a", "#ffffff"];
+
+      rows.forEach((ry, rIdx) => {
+        ctx.fillStyle = "#fff5fa";
+        ctx.fillRect(x + 2, ry, w - 4, 3);
+        // Colorful cosmetic bottles
+        for (let bx = x + 6; bx < x + w - 10; bx += 10) {
+          const color = bottleColors[(bx + rIdx * 3) % bottleColors.length];
+          const bh = 8 + ((bx * 3) % 6);
+          ctx.fillStyle = color;
+          ctx.fillRect(bx, ry - bh, 6, bh);
+          ctx.fillStyle = "#110618";
+          ctx.fillRect(bx + 1, ry - bh - 2, 4, 2);
+        }
+      });
+    }
+
+    function drawAnaSprite(x, y) {
+      const bob = gameState.anaMood === "happy"
+        ? -Math.abs(Math.sin(animFrame * 0.35) * 6)
+        : Math.sin(animFrame * 0.08) * 1;
+      const ay = Math.round(y + bob);
+
+      // Hair back
+      ctx.fillStyle = "#4a2511";
+      ctx.fillRect(x + 2, ay, 20, 18);
+
+      // Face
+      ctx.fillStyle = "#f7cfa8";
+      ctx.fillRect(x + 5, ay + 4, 14, 12);
+
+      // Hair bangs
+      ctx.fillStyle = "#4a2511";
+      ctx.fillRect(x + 4, ay, 16, 6);
+      ctx.fillRect(x + 4, ay + 5, 3, 4);
+      ctx.fillRect(x + 17, ay + 5, 3, 4);
+
+      // Eyes
+      ctx.fillStyle = "#110618";
+      if (gameState.anaMood === "happy") {
+        ctx.fillRect(x + 7, ay + 8, 3, 2);
+        ctx.fillRect(x + 14, ay + 8, 3, 2);
+      } else {
+        ctx.fillRect(x + 8, ay + 8, 2, 3);
+        ctx.fillRect(x + 14, ay + 8, 2, 3);
+      }
+
+      // Blush & Smile
+      ctx.fillStyle = "#ff80ab";
+      ctx.fillRect(x + 6, ay + 11, 2, 2);
+      ctx.fillRect(x + 16, ay + 11, 2, 2);
+      ctx.fillStyle = gameState.anaMood === "sad" ? "#110618" : "#c2185b";
+      ctx.fillRect(x + 10, ay + 12, 4, 2);
+
+      // Uniform (Pluricosmética magenta & black)
+      ctx.fillStyle = "#110618";
+      ctx.fillRect(x + 3, ay + 16, 18, 18);
+      ctx.fillStyle = "#e6007e";
+      ctx.fillRect(x + 6, ay + 16, 12, 18);
+      // Gold badge
+      ctx.fillStyle = "#ffd700";
+      ctx.fillRect(x + 13, ay + 19, 4, 2);
+
+      // Optional tiny framed photo of Ana on the wall behind her if uploaded!
+      if (customAnaCanvas) {
+        ctx.fillStyle = "#ffd700";
+        ctx.fillRect(128, 42, 28, 28);
+        ctx.drawImage(customAnaCanvas, 130, 44, 24, 24);
+      }
+    }
+
+    function drawCustomerSprite(x, y, style) {
+      const walking = Math.abs(gameState.customerX - gameState.customerTargetX) > 2;
+      const walkBob = walking ? Math.abs(Math.sin(animFrame * 0.4) * 3) : Math.sin(animFrame * 0.07) * 1;
+      const cy = Math.round(y - walkBob);
+
+      // Hair
+      ctx.fillStyle = style.hair;
+      if (style.hairStyle === "curly") {
+        ctx.fillRect(x + 1, cy - 2, 22, 18);
+        ctx.fillRect(x - 1, cy + 2, 26, 12);
+      } else if (style.hairStyle === "long") {
+        ctx.fillRect(x + 2, cy, 20, 22);
+      } else if (style.hairStyle === "bob") {
+        ctx.fillRect(x + 2, cy, 20, 15);
+      } else {
+        ctx.fillRect(x + 4, cy, 16, 7);
+      }
+
+      // Face
+      ctx.fillStyle = style.skin;
+      ctx.fillRect(x + 5, cy + 5, 14, 12);
+
+      // Eyes (looking left toward Ana)
+      ctx.fillStyle = "#110618";
+      ctx.fillRect(x + 7, cy + 9, 2, 3);
+      ctx.fillRect(x + 13, cy + 9, 2, 3);
+
+      // Beard if barber
+      if (style.beard) {
+        ctx.fillStyle = style.hair;
+        ctx.fillRect(x + 5, cy + 13, 14, 5);
+      } else {
+        ctx.fillStyle = "#ad1457";
+        ctx.fillRect(x + 9, cy + 13, 4, 2);
+      }
+
+      // Outfit
+      ctx.fillStyle = style.shirt;
+      ctx.fillRect(x + 4, cy + 17, 16, 22);
+      // Legs
+      ctx.fillStyle = "#1a237e";
+      const legOffset = walking ? Math.sin(animFrame * 0.4) * 3 : 0;
+      ctx.fillRect(x + 5, cy + 39, 5, 14 + legOffset);
+      ctx.fillRect(x + 14, cy + 39, 5, 14 - legOffset);
+
+      // Mood emote bubble above customer
+      if (gameState.customerMood === "happy") {
+        ctx.fillStyle = "#fff5fa";
+        ctx.fillRect(x + 6, cy - 16, 12, 11);
+        ctx.fillStyle = "#e6007e";
+        ctx.fillRect(x + 8, cy - 13, 3, 3);
+        ctx.fillRect(x + 13, cy - 13, 3, 3);
+        ctx.fillRect(x + 9, cy - 10, 6, 3);
+        ctx.fillRect(x + 11, cy - 7, 2, 2);
+      } else if (gameState.customerMood === "sad") {
+        ctx.fillStyle = "#fff5fa";
+        ctx.fillRect(x + 6, cy - 16, 12, 11);
+        ctx.fillStyle = "#ff3860";
+        ctx.fillRect(x + 11, cy - 14, 2, 5);
+        ctx.fillRect(x + 11, cy - 8, 2, 2);
+      }
+    }
+
+    function spawnSparkles(cx, cy, count = 18) {
+      const colors = ["#ffd700", "#ff4da6", "#2ecc71", "#fff5fa"];
+      for (let i = 0; i < count; i++) {
+        gameState.sparkles.push({
+          x: cx,
+          y: cy,
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: (Math.random() - 0.8) * 3.5,
+          size: Math.random() > 0.5 ? 3 : 2,
+          life: 35 + Math.random() * 25,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function animateLoop() {
+      animFrame++;
+
+      // Smooth customer walk-in
+      if (gameState.customerX > gameState.customerTargetX) {
+        gameState.customerX = Math.max(gameState.customerTargetX, gameState.customerX - 2.6);
+      }
+
+      // Update sparkles
+      gameState.sparkles = gameState.sparkles.filter((sp) => {
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.08;
+        sp.life--;
+        return sp.life > 0;
+      });
+
+      drawPixelStore();
+      requestAnimationFrame(animateLoop);
+    }
+
+    /* =========================================================================
+       6. GAMEPLAY LOGIC, TYPEWRITER & MODALS
+       ========================================================================= */
+    const titleScreen = document.getElementById("titleScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const hudLevel = document.getElementById("hudLevel");
+    const speakerTag = document.getElementById("speakerTag");
+    const dialogueText = document.getElementById("dialogueText");
+    const optionsGrid = document.getElementById("optionsGrid");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalActionBtn = document.getElementById("modalActionBtn");
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startTypewriter(text) {
+      clearInterval(gameState.typeTimer);
+      gameState.fullText = text;
+      gameState.charIndex = 0;
+      gameState.isTyping = true;
+      dialogueText.textContent = "";
+
+      gameState.typeTimer = setInterval(() => {
+        if (gameState.charIndex < gameState.fullText.length) {
+          dialogueText.textContent += gameState.fullText[gameState.charIndex];
+          if (gameState.charIndex % 3 === 0) SoundFX.typeTick();
+          gameState.charIndex++;
+        } else {
+          clearInterval(gameState.typeTimer);
+          gameState.isTyping = false;
+        }
+      }, 22);
+    }
+
+    document.getElementById("dialogueBox").addEventListener("click", () => {
+      if (gameState.isTyping) {
+        clearInterval(gameState.typeTimer);
+        dialogueText.textContent = gameState.fullText;
+        gameState.isTyping = false;
+      }
+    });
+
+    function loadLevel(index) {
+      gameState.levelIndex = index;
+      gameState.customerX = 330;
+      gameState.anaMood = "idle";
+      gameState.customerMood = "idle";
+      gameState.locked = false;
+
+      const level = LEVELS[index];
+      hudLevel.textContent = `NÍVEL ${index + 1}/${LEVELS.length}`;
+      speakerTag.textContent = level.customerName;
+
+      SoundFX.doorChime();
+      startTypewriter(level.request);
+
+      // Build shuffled 4 options
+      const allOptions = shuffleArray([
+        { ...level.correct, isCorrect: true },
+        ...level.distractors.map((d) => ({ ...d, isCorrect: false }))
+      ]);
+
+      optionsGrid.innerHTML = "";
+      allOptions.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `
+          <div class="option-icon">${getProductIconSVG(opt.icon)}</div>
+          <div class="option-info">
+            <span class="option-brand">${opt.brand}</span>
+            <span class="option-name">${opt.name}</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => handleAnswer(opt, btn));
+        optionsGrid.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(option, clickedBtn) {
+      if (gameState.locked) return;
+      gameState.locked = true;
+
+      // Finish typewriter immediately if still running
+      if (gameState.isTyping) {
+        clearInterval(gameState.typeTimer);
+        dialogueText.textContent = gameState.fullText;
+        gameState.isTyping = false;
+      }
+
+      const buttons = optionsGrid.querySelectorAll(".option-btn");
+      buttons.forEach((b) => (b.disabled = true));
+
+      const level = LEVELS[gameState.levelIndex];
+
+      if (option.isCorrect) {
+        clickedBtn.classList.add("correct");
+        gameState.anaMood = "happy";
+        gameState.customerMood = "happy";
+        spawnSparkles(104, 72, 20);
+        spawnSparkles(235, 76, 14);
+
+        const isLastLevel = gameState.levelIndex === LEVELS.length - 1;
+        if (isLastLevel) {
+          SoundFX.victory();
+          setTimeout(() => showVictoryModal(), 700);
+        } else {
+          SoundFX.success();
+          setTimeout(() => showLevelClearModal(level), 650);
+        }
+      } else {
+        clickedBtn.classList.add("wrong");
+        gameState.anaMood = "sad";
+        gameState.customerMood = "sad";
+        SoundFX.fail();
+        setTimeout(() => showGameOverModal(level), 700);
+      }
+    }
+
+    function showLevelClearModal(level) {
+      modalIcon.textContent = "✨";
+      modalTitle.textContent = "EXCELENTE ESCOLHA, ANA!";
+      modalTitle.className = "modal-title win";
+      modalBody.innerHTML = `
+        <span class="modal-highlight">${level.correct.brand} — ${level.correct.name}</span>
+        ${level.correct.reason}
+      `;
+      modalActionBtn.textContent = "PRÓXIMO CLIENTE ▶";
+      modalActionBtn.className = "retro-btn green";
+      modalActionBtn.onclick = () => {
+        SoundFX.click();
+        modalBackdrop.classList.remove("active");
+        loadLevel(gameState.levelIndex + 1);
+      };
+      modalBackdrop.classList.add("active");
+    }
+
+    function showGameOverModal(level) {
+      modalIcon.textContent = "💔";
+      modalTitle.textContent = "GAME OVER!";
+      modalTitle.className = "modal-title lose";
+      modalBody.innerHTML = `
+        <span class="modal-highlight">Chegaste ao Nível ${gameState.levelIndex + 1} de ${LEVELS.length}</span>
+        O produto ideal era:<br>
+        <strong style="color:#ffd700;">${level.correct.brand} — ${level.correct.name}</strong><br><br>
+        ${level.correct.reason}
+      `;
+      modalActionBtn.textContent = "↻ JOGAR NOVAMENTE";
+      modalActionBtn.className = "retro-btn";
+      modalActionBtn.onclick = () => {
+        SoundFX.click();
+        modalBackdrop.classList.remove("active");
+        loadLevel(0);
+      };
+      modalBackdrop.classList.add("active");
+    }
+
+    function showVictoryModal() {
+      modalIcon.textContent = "🏆";
+      modalTitle.textContent = "PARABÉNS, ANA!";
+      modalTitle.className = "modal-title champion";
+      modalBody.innerHTML = `
+        <span class="modal-highlight">FUNCIONÁRIA DO MÊS NA PLURICOSMÉTICA!</span>
+        Acertaste nos 10 pedidos seguidos e deixaste todos os clientes radiantes com o teu aconselhamento profissional!
+      `;
+      modalActionBtn.textContent = "★ JOGAR NOVAMENTE";
+      modalActionBtn.className = "retro-btn gold";
+      modalActionBtn.onclick = () => {
+        SoundFX.click();
+        modalBackdrop.classList.remove("active");
+        loadLevel(0);
+      };
+      modalBackdrop.classList.add("active");
+    }
+
+    /* =========================================================================
+       7. INITIALIZATION & CONTROLS
+       ========================================================================= */
+    document.getElementById("startBtn").addEventListener("click", () => {
+      SoundFX.click();
+      titleScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+      loadLevel(0);
+    });
+
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      const on = SoundFX.toggle();
+      e.target.textContent = on ? "SOM: ON" : "SOM: OFF";
+    });
+
+    window.onload = function () {
+      refreshAnaPortraits();
+      animateLoop();
+    };
+  </script>
+</body>
+</html>

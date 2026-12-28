@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Auri Boutique — Jogo Retro de Moda</title>
+  <!-- Fontes Retro Pixel Art -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       ESTILO RETRO 16-BIT / ANOS 90 — PALETA AURI BOUTIQUE
+       ========================================================================== */
+    :root {
+      --bg-cream: #fff7eb;
+      --bg-pink: #ffe0ee;
+      --bg-panel: #fffdf8;
+      --pink-mid: #ff85b3;
+      --magenta: #d62872;
+      --magenta-dark: #8c1347;
+      --gold: #f5b82e;
+      --gold-light: #ffe380;
+      --gold-dark: #b5760c;
+      --ink: #2b1528;
+      --mint: #8ce6c8;
+      --pixel-shadow: 4px 4px 0px #2b1528;
+      --pixel-shadow-sm: 2px 2px 0px #2b1528;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'VT323', monospace;
+      color: var(--ink);
+      background-color: var(--bg-pink);
+      background-image:
+        radial-gradient(var(--pink-mid) 1.5px, transparent 1.5px),
+        radial-gradient(var(--gold-light) 1.5px, var(--bg-pink) 1.5px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      overflow-x: hidden;
+    }
+
+    /* Overlay CRT Scanlines Opcional */
+    body.crt-on::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(43, 21, 40, 0.08) 0px,
+        rgba(43, 21, 40, 0.08) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', cursive;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO RETRO
+       ========================================================================== */
+    .topbar {
+      background: linear-gradient(180deg, #ff5c9d 0%, #d62872 100%);
+      border-bottom: 4px solid var(--ink);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 0 rgba(43, 21, 40, 0.25);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      background: var(--gold-light);
+      border: 3px solid var(--ink);
+      box-shadow: var(--pixel-shadow-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: clamp(13px, 2.4vw, 18px);
+      color: var(--gold-light);
+      text-shadow: 3px 3px 0 var(--ink);
+      letter-spacing: 1px;
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .brand-sub {
+      font-size: 18px;
+      color: #fff0f7;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       BOTÕES PIXEL ART
+       ========================================================================== */
+    .px-btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      padding: 9px 12px;
+      border: 3px solid var(--ink);
+      background: var(--bg-cream);
+      color: var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.06s, box-shadow 0.06s, background 0.1s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.2;
+      text-decoration: none;
+    }
+
+    .px-btn:hover {
+      background: #fff;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .px-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .px-btn.gold {
+      background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
+      color: var(--ink);
+    }
+
+    .px-btn.magenta {
+      background: linear-gradient(180deg, #ff70a8 0%, var(--magenta) 100%);
+      color: #fff;
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .px-btn.mint {
+      background: linear-gradient(180deg, #b8f5e0 0%, var(--mint) 100%);
+      color: var(--ink);
+    }
+
+    .px-btn.danger {
+      background: #ffccd5;
+      color: #8c1347;
+    }
+
+    .px-btn.active {
+      background: var(--gold);
+      color: var(--ink);
+      box-shadow: inset 2px 2px 0 rgba(43, 21, 40, 0.25);
+    }
+
+    .px-btn.sm {
+      font-size: 9px;
+      padding: 6px 8px;
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL RESPONSIVO
+       ========================================================================== */
+    .main-grid {
+      max-width: 1220px;
+      margin: 14px auto;
+      padding: 0 12px 24px;
+      display: grid;
+      grid-template-columns: minmax(300px, 470px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .px-panel {
+      background: var(--bg-panel);
+      border: 4px solid var(--ink);
+      box-shadow: var(--pixel-shadow);
+      padding: 12px;
+      position: relative;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 3px dashed var(--pink-mid);
+    }
+
+    .panel-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 11px;
+      color: var(--magenta-dark);
+      margin: 0;
+    }
+
+    /* ==========================================================================
+       PALCO DO PROVADOR (CANVAS)
+       ========================================================================== */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #2b1528;
+      border: 4px solid var(--ink);
+      box-shadow: inset 0 0 0 4px var(--gold);
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .stage-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .stage-wrapper.drag-over {
+      outline: 4px dashed var(--gold);
+      outline-offset: -8px;
+    }
+
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .drop-hint {
+      position: absolute;
+      inset: 0;
+      background: rgba(214, 40, 114, 0.85);
+      color: var(--gold-light);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      line-height: 1.8;
+      pointer-events: none;
+    }
+
+    .stage-wrapper.drag-over .drop-hint {
+      display: flex;
+    }
+
+    /* Barra de controlos abaixo do palco */
+    .stage-controls {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .theme-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-box {
+      background: var(--bg-cream);
+      border: 3px solid var(--ink);
+      padding: 8px;
+      margin-top: 8px;
+    }
+
+    .mini-box-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      color: var(--magenta-dark);
+      margin: 0 0 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 19px;
+      margin-top: 4px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--magenta);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       CAIXA DE DIÁLOGO RPG — MASCOTE AURI
+       ========================================================================== */
+    .rpg-box {
+      background: #2b1528;
+      color: #fff7eb;
+      border: 4px solid var(--gold);
+      box-shadow: 0 0 0 3px var(--ink), var(--pixel-shadow);
+      padding: 10px 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      min-height: 88px;
+    }
+
+    .auri-avatar {
+      width: 64px;
+      height: 64px;
+      background: var(--bg-pink);
+      border: 3px solid var(--gold-light);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      image-rendering: pixelated;
+    }
+
+    .rpg-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rpg-name {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rpg-text {
+      font-size: 21px;
+      line-height: 1.15;
+      margin: 0;
+      color: #fff7eb;
+      min-height: 44px;
+    }
+
+    /* ==========================================================================
+       GUARDA-ROUPA FEMININO
+       ========================================================================== */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      padding: 8px 10px;
+      border: 3px solid var(--ink);
+      background: var(--bg-cream);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: all 0.08s;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-pink);
+    }
+
+    .tab-btn.active {
+      background: var(--magenta);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 2px 4px 0 var(--ink);
+    }
+
+    .wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+      gap: 10px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .item-card {
+      background: var(--bg-cream);
+      border: 3px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.1s;
+      position: relative;
+    }
+
+    .item-card:hover {
+      background: #fff;
+      transform: translate(-1px, -2px);
+    }
+
+    .item-card.worn {
+      background: #fff0f7;
+      border-color: var(--magenta);
+      box-shadow: 3px 3px 0 var(--magenta);
+    }
+
+    .item-card.worn::after {
+      content: "✓";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      background: var(--magenta);
+      color: #fff;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+    }
+
+    .item-thumb {
+      width: 72px;
+      height: 72px;
+      image-rendering: pixelated;
+      margin-bottom: 6px;
+    }
+
+    .item-name {
+      font-size: 17px;
+      line-height: 1.05;
+      color: var(--ink);
+      font-weight: bold;
+    }
+
+    .item-tag {
+      font-size: 14px;
+      color: var(--magenta-dark);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       MODAL DE AVALIAÇÃO DO LOOK
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 21, 40, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 4px solid var(--ink);
+      box-shadow: 0 0 0 4px var(--gold), 8px 8px 0 var(--ink);
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .stars-row {
+      font-size: 32px;
+      color: var(--gold);
+      text-shadow: 2px 2px 0 var(--ink);
+      margin: 10px 0;
+      letter-spacing: 4px;
+    }
+
+    .score-badge {
+      display: inline-block;
+      background: var(--magenta);
+      color: var(--gold-light);
+      font-family: 'Press Start 2P', cursive;
+      font-size: 18px;
+      padding: 8px 16px;
+      border: 3px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      margin: 6px 0 12px;
+    }
+
+    .rank-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 13px;
+      color: var(--magenta-dark);
+      margin: 6px 0;
+    }
+
+    /* Toast de aviso */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink);
+      color: var(--gold-light);
+      border: 3px solid var(--gold);
+      padding: 10px 16px;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      z-index: 2000;
+      transition: transform 0.2s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       CABEÇALHO
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <!-- Coroa / Laço Auri em Pixel SVG -->
+        <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="11" width="12" height="3" fill="#b5760c"/>
+          <rect x="2" y="6" width="2" height="5" fill="#f5b82e"/>
+          <rect x="7" y="4" width="2" height="7" fill="#f5b82e"/>
+          <rect x="12" y="6" width="2" height="5" fill="#f5b82e"/>
+          <rect x="4" y="8" width="8" height="3" fill="#ffe380"/>
+          <rect x="7" y="2" width="2" height="2" fill="#ff4d94"/>
+          <rect x="2" y="4" width="2" height="2" fill="#ff4d94"/>
+          <rect x="12" y="4" width="2" height="2" fill="#ff4d94"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">AURI BOUTIQUE</h1>
+        <p class="brand-sub">Estúdio Retro de Moda Feminina • 16-BIT</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <button id="btnSound" class="px-btn sm gold" title="Ligar ou silenciar som 8-bit">🔊 SOM: ON</button>
+      <button id="btnCRT" class="px-btn sm" title="Ativar linhas CRT retro">📺 CRT: OFF</button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       CONTEÚDO PRINCIPAL
+       ======================================================================== -->
+  <main class="main-grid">
+    <!-- COLUNA ESQUERDA: PROVADOR & CONTROLOS -->
+    <section class="px-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">✨ PROVADOR RETRO</h2>
+        <div class="theme-pills">
+          <button class="px-btn sm active" data-theme="auri">Provador Auri</button>
+          <button class="px-btn sm" data-theme="90s">Anos 90</button>
+          <button class="px-btn sm" data-theme="runway">Passarela</button>
+        </div>
+      </div>
+
+      <!-- Palco do Espelho -->
+      <div id="stageWrapper" class="stage-wrapper" title="Arrasta a roupa selecionada ou larga aqui a tua foto">
+        <canvas id="stageCanvas" width="420" height="560"></canvas>
+        <div class="drop-hint">
+          📸 LARGA A TUA FOTO AQUI!<br />
+          (JPG, PNG ou WEBP)
+        </div>
+      </div>
+
+      <!-- Botões de Foto -->
+      <div class="stage-controls">
+        <div class="control-row">
+          <input type="file" id="photoInput" class="hidden-input" accept="image/*" />
+          <button id="btnUpload" class="px-btn magenta">📷 CARREGAR FOTO</button>
+          <button id="btnMannequin" class="px-btn">👗 USAR MODELO</button>
+          <button id="btnPixelFilter" class="px-btn">👾 FILTRO RETRO: OFF</button>
+        </div>
+
+        <!-- Controlos de Ajuste da Foto (mostrados quando há foto carregada) -->
+        <div id="photoAdjustBox" class="mini-box" style="display:none;">
+          <div class="mini-box-title">
+            <span>🖼️ AJUSTAR A TUA FOTO</span>
+            <button id="btnResetPhoto" class="px-btn sm">CENTRAR</button>
+          </div>
+          <div class="control-row">
+            <button id="btnPhotoZoomOut" class="px-btn sm">🔍-</button>
+            <button id="btnPhotoZoomIn" class="px-btn sm">🔍+</button>
+            <button id="btnPhotoLeft" class="px-btn sm">◀</button>
+            <button id="btnPhotoUp" class="px-btn sm">▲</button>
+            <button id="btnPhotoDown" class="px-btn sm">▼</button>
+            <button id="btnPhotoRight" class="px-btn sm">▶</button>
+          </div>
+        </div>
+
+        <!-- Controlos da Peça Selecionada -->
+        <div id="itemAdjustBox" class="mini-box">
+          <div class="mini-box-title">
+            <span id="selectedItemLabel">🎀 NENHUMA PEÇA SELECIONADA</span>
+            <button id="btnRemoveSelected" class="px-btn sm danger" style="display:none;">✕ TIRAR</button>
+          </div>
+          <div id="itemControlsInner" style="display:none;">
+            <div class="slider-row">
+              <span>Tam:</span>
+              <button id="btnScaleDown" class="px-btn sm">-</button>
+              <input type="range" id="scaleSlider" min="40" max="220" value="100" />
+              <button id="btnScaleUp" class="px-btn sm">+</button>
+            </div>
+            <div class="control-row" style="margin-top:6px;">
+              <button id="btnRotLeft" class="px-btn sm">↶ RODAR</button>
+              <button id="btnRotRight" class="px-btn sm">↷ RODAR</button>
+              <button id="btnLayerUp" class="px-btn sm">▲ FRENTE</button>
+              <button id="btnLayerDown" class="px-btn sm">▼ TRÁS</button>
+            </div>
+          </div>
+          <p id="itemHintText" style="margin:2px 0 0; font-size:18px; color:#6b3b5b;">
+            Clica numa peça no espelho para a arrastar, aumentar ou rodar!
+          </p>
+        </div>
+
+        <!-- Ações Finais -->
+        <div class="control-row" style="margin-top:4px;">
+          <button id="btnRate" class="px-btn gold">⭐ AVALIAR LOOK</button>
+          <button id="btnSave" class="px-btn mint">💾 GUARDAR FOTO</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DIREITA: AURI + GUARDA-ROUPA FEMININO -->
+    <section>
+      <!-- Caixa de Diálogo RPG da Mascote Auri -->
+      <div class="rpg-box">
+        <div class="auri-avatar" aria-label="Mascote Auri">
+          <!-- Mascote Auri em Pixel Art SVG -->
+          <svg width="56" height="56" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <!-- Cabelo dourado -->
+            <rect x="4" y="2" width="8" height="3" fill="#f5b82e"/>
+            <rect x="3" y="4" width="10" height="8" fill="#f5b82e"/>
+            <rect x="5" y="2" width="6" height="1" fill="#ffe380"/>
+            <!-- Laço magenta -->
+            <rect x="5" y="1" width="2" height="2" fill="#ff4d94"/>
+            <rect x="9" y="1" width="2" height="2" fill="#ff4d94"/>
+            <rect x="7" y="2" width="2" height="1" fill="#d62872"/>
+            <!-- Rosto -->
+            <rect x="5" y="5" width="6" height="5" fill="#ffe0bd"/>
+            <!-- Olhos -->
+            <rect x="6" y="7" width="1" height="2" fill="#2b1528"/>
+            <rect x="9" y="7" width="1" height="2" fill="#2b1528"/>
+            <!-- Bochechas -->
+            <rect x="5" y="8" width="1" height="1" fill="#ff85b3"/>
+            <rect x="10" y="8" width="1" height="1" fill="#ff85b3"/>
+            <!-- Sorriso -->
+            <rect x="7" y="9" width="2" height="1" fill="#d62872"/>
+            <!-- Vestido rosa/dourado -->
+            <rect x="4" y="11" width="8" height="4" fill="#ff4d94"/>
+            <rect x="6" y="11" width="4" height="4" fill="#ffe380"/>
+            <rect x="7" y="12" width="2" height="1" fill="#d62872"/>
+          </svg>
+        </div>
+        <div class="rpg-content">
+          <div class="rpg-name">✨ AURI • ESTILISTA</div>
+          <p id="auriDialogue" class="rpg-text"></p>
+        </div>
+      </div>
+
+      <!-- Painel do Guarda-Roupa -->
+      <div class="px-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">👗 GUARDA-ROUPA FEMININO</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnRandom" class="px-btn sm gold">🎲 LOOK ALEATÓRIO</button>
+            <button id="btnClear" class="px-btn sm danger">🗑️ LIMPAR TUDO</button>
+          </div>
+        </div>
+
+        <!-- Separadores de Categorias -->
+        <div class="tabs-bar" id="tabsBar">
+          <button class="tab-btn active" data-cat="vestidos">Vestidos</button>
+          <button class="tab-btn" data-cat="tops">Tops</button>
+          <button class="tab-btn" data-cat="baixo">Baixo</button>
+          <button class="tab-btn" data-cat="casacos">Casacos</button>
+          <button class="tab-btn" data-cat="acessorios">Acessórios</button>
+        </div>
+
+        <!-- Grelha de Peças -->
+        <div id="wardrobeGrid" class="wardrobe-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       MODAL DE AVALIAÇÃO DO LOOK
+       ======================================================================== -->
+  <div id="rateModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 class="font-pixel" style="font-size:13px; color:var(--magenta); margin:0;">✨ AVALIAÇÃO AURI ✨</h3>
+      <div id="rateStars" class="stars-row">★★★★★</div>
+      <div id="rateScore" class="score-badge">95 PTS</div>
+      <div id="rateRank" class="rank-title">ÍCONE RETRO</div>
+      <p id="rateComment" style="font-size:21px; line-height:1.2; margin:10px 0 16px;"></p>
+      <div class="control-row">
+        <button id="btnModalSave" class="px-btn mint">💾 GUARDAR FOTO</button>
+        <button id="btnModalClose" class="px-btn gold">CONTINUAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ========================================================================
+       1. MOTOR DE ÁUDIO 8-BIT (WEB AUDIO API)
+       ======================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function init() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function tone(freq, duration, type = 'square', gainVal = 0.08, delay = 0) {
+        if (!enabled) return;
+        try {
+          init();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) { /* Silenciar se bloqueado */ }
+      }
+
+      return {
+        toggle() { enabled = !enabled; return enabled; },
+        click() { tone(620, 0.06, 'square', 0.06); },
+        equip() {
+          tone(523.25, 0.07, 'square', 0.07, 0);
+          tone(659.25, 0.07, 'square', 0.07, 0.06);
+          tone(783.99, 0.11, 'square', 0.07, 0.12);
+        },
+        remove() {
+          tone(440, 0.07, 'triangle', 0.08, 0);
+          tone(310, 0.1, 'triangle', 0.08, 0.06);
+        },
+        snap() {
+          tone(900, 0.04, 'sawtooth', 0.08, 0);
+          tone(1400, 0.08, 'square', 0.06, 0.04);
+        },
+        fanfare() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.09, 0.18, 0.27, 0.40, 0.50];
+          const durs  = [0.08, 0.08, 0.08, 0.12, 0.08, 0.28];
+          notes.forEach((n, i) => tone(n, durs[i], 'square', 0.07, times[i]));
+        }
+      };
+    })();
+
+    /* ========================================================================
+       2. GERADOR PROCEDURAL DE SPRITES PIXEL-ART (100% ROUPA FEMININA)
+       ======================================================================== */
+    function createPixelSprite(width, height, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+
+      // Helper para desenhar retângulos pixelados
+      const px = (x, y, w, h, color) => {
+        g.fillStyle = color;
+        g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      };
+      // Helper simétrico horizontalmente
+      const sym = (x, y, w, h, color) => {
+        px(x, y, w, h, color);
+        px(width - x - w, y, w, h, color);
+      };
+
+      drawFn(px, sym, width, height);
+      return c;
+    }
+
+    // Catálogo estritamente de roupa feminina
+    const WARDROBE = [
+      // -------------------- VESTIDOS --------------------
+      {
+        id: 'vestido_auri',
+        name: 'Vestido Dourado Auri',
+        cat: 'vestidos',
+        tag: 'Gala',
+        style: 'glam',
+        defaultPos: { x: 210, y: 315, scale: 1.05 },
+        sprite: createPixelSprite(32, 40, (px, sym) => {
+          // Contorno e corpo dourado
+          sym(10, 4, 2, 4, '#b5760c'); // alças
+          px(9, 8, 14, 9, '#f5b82e');
+          px(10, 9, 12, 7, '#ffe380');
+          // Decote coração
+          px(14, 8, 4, 2, '#b5760c');
+          px(15, 7, 2, 2, 'rgba(0,0,0,0)');
+          // Cintura marcada com laço
+          px(9, 16, 14, 2, '#d62872');
+          px(14, 15, 4, 4, '#ff4d94');
+          // Saia evasê longa
+          px(8, 18, 16, 5, '#f5b82e');
+          px(6, 23, 20, 7, '#f5b82e');
+          px(4, 30, 24, 8, '#e09f1f');
+          // Brilhos e pregas douradas
+          px(10, 19, 3, 18, '#ffe380');
+          px(18, 19, 3, 18, '#ffe380');
+          px(14, 20, 2, 17, '#fff6cc');
+          px(4, 37, 24, 2, '#b5760c');
+          // Brilhos pixel
+          px(8, 26, 1, 1, '#fff');
+          px(22, 31, 1, 1, '#fff');
+          px(15, 11, 1, 1, '#fff');
+        })
+      },
+      {
+        id: 'vestido_bolinhas',
+        name: 'Vestido às Bolinhas',
+        cat: 'vestidos',
+        tag: 'Retro 50s',
+        style: 'retro',
+        defaultPos: { x: 210, y: 305, scale: 1.05 },
+        sprite: createPixelSprite(32, 38, (px, sym) => {
+          sym(10, 4, 2, 4, '#b3124a');
+          px(9, 8, 14, 9, '#e62263');
+          px(9, 16, 14, 2, '#2b1528'); // cinto preto
+          px(15, 16, 2, 2, '#ffe380'); // fivela
+          px(7, 18, 18, 6, '#e62263');
+          px(4, 24, 24, 10, '#e62263');
+          px(4, 33, 24, 2, '#fff'); // bainha branca
+          // Bolinhas brancas
+          const dots = [[11,10],[19,10],[15,13],[10,20],[16,21],[21,20],[7,26],[13,27],[19,26],[24,27],[9,31],[16,31],[22,31]];
+          dots.forEach(([x,y]) => px(x, y, 2, 2, '#fff'));
+        })
+      },
+      {
+        id: 'vestido_floral',
+        name: 'Vestido Floral Vintage',
+        cat: 'vestidos',
+        tag: 'Romântico',
+        style: 'vintage',
+        defaultPos: { x: 210, y: 305, scale: 1.05 },
+        sprite: createPixelSprite(32, 38, (px, sym) => {
+          sym(9, 5, 3, 4, '#7cd9b8');
+          px(9, 8, 14, 9, '#a6f0d6');
+          px(8, 17, 16, 6, '#a6f0d6');
+          px(6, 23, 20, 12, '#8ce6c8');
+          px(9, 16, 14, 2, '#ff85b3'); // faixa rosa
+          // Flores pixeladas
+          const flowers = [[11,11],[19,12],[11,21],[18,22],[9,28],[16,29],[22,27],[13,33]];
+          flowers.forEach(([x,y]) => {
+            px(x, y, 2, 2, '#ff5c9d');
+            px(x+1, y, 1, 1, '#ffe380');
+          });
+        })
+      },
+      {
+        id: 'vestido_veludo',
+        name: 'Vestido Veludo Rosa',
+        cat: 'vestidos',
+        tag: 'Chique',
+        style: 'glam',
+        defaultPos: { x: 210, y: 300, scale: 1.0 },
+        sprite: createPixelSprite(32, 36, (px, sym) => {
+          sym(10, 4, 2, 4, '#8c1347');
+          px(9, 8, 14, 24, '#c71f66');
+          px(10, 8, 4, 24, '#e84388'); // brilho veludo
+          px(19, 10, 2, 20, '#8c1347'); // sombra
+          px(9, 31, 14, 2, '#8c1347');
+        })
+      },
+      {
+        id: 'mini_preto',
+        name: 'Mini Vestido Preto 90s',
+        cat: 'vestidos',
+        tag: 'Anos 90',
+        style: '90s',
+        defaultPos: { x: 210, y: 295, scale: 1.0 },
+        sprite: createPixelSprite(32, 34, (px, sym) => {
+          sym(10, 4, 1, 5, '#1f1624');
+          px(9, 9, 14, 19, '#2b1f33');
+          px(8, 22, 16, 8, '#2b1f33');
+          px(11, 10, 3, 18, '#443352'); // brilho suave
+          px(9, 9, 14, 1, '#ffe380'); // detalhe dourado
+          px(8, 29, 16, 1, '#140e17');
+        })
+      },
+
+      // -------------------- TOPS --------------------
+      {
+        id: 'blusa_balao',
+        name: 'Blusa Mangas Balão',
+        cat: 'tops',
+        tag: 'Romântico',
+        style: 'vintage',
+        defaultPos: { x: 210, y: 242, scale: 1.0 },
+        sprite: createPixelSprite(32, 24, (px, sym) => {
+          // Mangas balão
+          sym(3, 5, 6, 9, '#fff7eb');
+          sym(4, 6, 4, 7, '#ffe8cc');
+          sym(3, 13, 6, 2, '#e6ccb2');
+          // Corpo
+          px(9, 5, 14, 15, '#fff7eb');
+          px(12, 5, 8, 3, 'rgba(0,0,0,0)'); // decote quadrado
+          px(9, 19, 14, 2, '#e6ccb2');
+          // Botões pérola
+          px(15, 9, 2, 2, '#f5b82e');
+          px(15, 13, 2, 2, '#f5b82e');
+          px(15, 17, 2, 2, '#f5b82e');
+        })
+      },
+      {
+        id: 'cardigan_pastel',
+        name: 'Cardigan Pastel',
+        cat: 'tops',
+        tag: 'Fofo',
+        style: '90s',
+        defaultPos: { x: 210, y: 245, scale: 1.0 },
+        sprite: createPixelSprite(32, 24, (px, sym) => {
+          sym(4, 5, 5, 15, '#d8b4fe'); // mangas
+          px(9, 4, 14, 17, '#e9d5ff');
+          px(14, 4, 4, 5, '#fff7eb'); // decote V
+          px(15, 9, 2, 12, '#c084fc'); // carcela
+          px(15, 11, 2, 1, '#fff');
+          px(15, 15, 2, 1, '#fff');
+          px(15, 19, 2, 1, '#fff');
+          px(9, 19, 14, 2, '#c084fc');
+        })
+      },
+      {
+        id: 'top_rendado',
+        name: 'Top Rendado',
+        cat: 'tops',
+        tag: 'Delicado',
+        style: 'vintage',
+        defaultPos: { x: 210, y: 240, scale: 0.95 },
+        sprite: createPixelSprite(32, 22, (px, sym) => {
+          sym(10, 3, 1, 5, '#ffb3d1');
+          px(9, 8, 14, 11, '#fff0f7');
+          // Detalhes renda
+          for (let x = 9; x < 23; x += 2) {
+            px(x, 7, 1, 1, '#ff85b3');
+            px(x, 19, 1, 1, '#ff85b3');
+          }
+          px(15, 9, 2, 2, '#ff4d94'); // lacinho central
+        })
+      },
+      {
+        id: 'gola_alta',
+        name: 'Camisola Gola Alta',
+        cat: 'tops',
+        tag: 'Clássico',
+        style: 'retro',
+        defaultPos: { x: 210, y: 245, scale: 1.0 },
+        sprite: createPixelSprite(32, 24, (px, sym) => {
+          px(12, 2, 8, 4, '#7a1640'); // gola alta
+          sym(4, 6, 5, 15, '#9e1f54'); // mangas
+          px(9, 6, 14, 15, '#b82864');
+          // Textura malha canelada
+          for (let x = 10; x < 22; x += 3) {
+            px(x, 7, 1, 13, '#8c1347');
+          }
+        })
+      },
+      {
+        id: 'crop_retro',
+        name: 'Crop Top Retro',
+        cat: 'tops',
+        tag: 'Anos 90',
+        style: '90s',
+        defaultPos: { x: 210, y: 236, scale: 0.95 },
+        sprite: createPixelSprite(32, 20, (px, sym) => {
+          sym(6, 5, 4, 6, '#ffe380');
+          px(9, 5, 14, 11, '#ffe380');
+          // Riscas retro
+          px(9, 8, 14, 2, '#ff5c9d');
+          px(9, 12, 14, 2, '#8ce6c8');
+          px(9, 15, 14, 1, '#d62872');
+        })
+      },
+
+      // -------------------- BAIXO (SAIAS E CALÇAS) --------------------
+      {
+        id: 'saia_plissada',
+        name: 'Saia Plissada Midi',
+        cat: 'baixo',
+        tag: 'Elegante',
+        style: 'glam',
+        defaultPos: { x: 210, y: 345, scale: 1.05 },
+        sprite: createPixelSprite(32, 28, (px) => {
+          px(9, 2, 14, 3, '#c97b98'); // cós
+          px(7, 5, 18, 7, '#f2a7c3');
+          px(5, 12, 22, 14, '#f2a7c3');
+          // Pregas verticais
+          for (let x = 7; x < 25; x += 3) {
+            px(x, 6, 1, 20, '#d67e9f');
+            px(x + 1, 6, 1, 20, '#ffd1e3');
+          }
+        })
+      },
+      {
+        id: 'saia_xadrez',
+        name: 'Saia Xadrez Mini',
+        cat: 'baixo',
+        tag: 'Anos 90',
+        style: '90s',
+        defaultPos: { x: 210, y: 325, scale: 1.0 },
+        sprite: createPixelSprite(32, 20, (px) => {
+          px(9, 2, 14, 3, '#f5b82e');
+          px(7, 5, 18, 12, '#ffe380');
+          // Padrão xadrez estilo Clueless
+          for (let x = 8; x < 24; x += 4) px(x, 5, 1, 12, '#2b1528');
+          for (let y = 7; y < 17; y += 4) px(7, y, 18, 1, '#2b1528');
+          for (let x = 10; x < 24; x += 4) px(x, 5, 1, 12, '#ff4d94');
+        })
+      },
+      {
+        id: 'jeans_cintura_alta',
+        name: 'Jeans Cintura Alta',
+        cat: 'baixo',
+        tag: 'Anos 90',
+        style: '90s',
+        defaultPos: { x: 210, y: 365, scale: 1.05 },
+        sprite: createPixelSprite(32, 34, (px, sym) => {
+          px(9, 2, 14, 4, '#5a8fd6'); // cós
+          px(15, 3, 2, 2, '#f5b82e'); // botão
+          px(9, 6, 14, 6, '#6da3eb');
+          sym(9, 12, 6, 20, '#6da3eb'); // pernas
+          sym(10, 12, 2, 20, '#96c2fc'); // lavagem clara
+          sym(9, 30, 6, 2, '#4373b5'); // bainha
+        })
+      },
+      {
+        id: 'calcas_sino',
+        name: 'Calças Boca de Sino',
+        cat: 'baixo',
+        tag: 'Retro 70s',
+        style: 'retro',
+        defaultPos: { x: 210, y: 368, scale: 1.08 },
+        sprite: createPixelSprite(32, 34, (px, sym) => {
+          px(9, 2, 14, 8, '#3b4a7a');
+          sym(9, 10, 6, 12, '#3b4a7a');
+          // Boca de sino alargada
+          sym(7, 22, 8, 6, '#3b4a7a');
+          sym(5, 28, 10, 5, '#2b375e');
+          sym(10, 10, 2, 22, '#5c70ad');
+        })
+      },
+
+      // -------------------- CASACOS --------------------
+      {
+        id: 'blazer_tweed',
+        name: 'Blazer Tweed Rosa',
+        cat: 'casacos',
+        tag: 'Chique',
+        style: 'glam',
+        defaultPos: { x: 210, y: 248, scale: 1.06 },
+        sprite: createPixelSprite(32, 26, (px, sym) => {
+          sym(3, 5, 6, 17, '#ff85b3'); // mangas
+          sym(9, 4, 6, 19, '#ff9ec2'); // frentes
+          // Lapelas e bolsos
+          sym(13, 5, 2, 8, '#d62872');
+          sym(10, 16, 4, 3, '#d62872');
+          // Botões dourados
+          sym(12, 11, 2, 2, '#ffe380');
+          sym(12, 15, 2, 2, '#ffe380');
+          // Textura tweed
+          for (let y = 6; y < 22; y += 3) {
+            for (let x = 5; x < 27; x += 4) {
+              if (x < 14 || x > 17) px(x, y, 1, 1, '#fff0f7');
+            }
+          }
+        })
+      },
+      {
+        id: 'casaco_ganga',
+        name: 'Casaco Ganga 90s',
+        cat: 'casacos',
+        tag: 'Anos 90',
+        style: '90s',
+        defaultPos: { x: 210, y: 248, scale: 1.08 },
+        sprite: createPixelSprite(32, 26, (px, sym) => {
+          sym(3, 5, 6, 16, '#4c7ec4');
+          sym(9, 4, 6, 18, '#5a8fd6');
+          sym(12, 4, 3, 4, '#8db9f2'); // gola
+          sym(10, 9, 4, 4, '#3b64a1'); // bolsos peito
+          sym(13, 10, 1, 1, '#ffe380');
+          sym(13, 15, 1, 1, '#ffe380');
+        })
+      },
+      {
+        id: 'trench_coat',
+        name: 'Trench Coat Clássico',
+        cat: 'casacos',
+        tag: 'Clássico',
+        style: 'vintage',
+        defaultPos: { x: 210, y: 295, scale: 1.1 },
+        sprite: createPixelSprite(32, 36, (px, sym) => {
+          sym(3, 5, 5, 18, '#d9b382');
+          sym(8, 4, 7, 30, '#e6c597');
+          sym(12, 4, 3, 7, '#c29963'); // lapelas
+          px(8, 16, 16, 2, '#a67c47'); // cinto
+          px(14, 15, 4, 4, '#5e421e'); // fivela
+          sym(11, 11, 2, 2, '#5e421e');
+        })
+      },
+      {
+        id: 'estola_vintage',
+        name: 'Estola Vintage',
+        cat: 'casacos',
+        tag: 'Gala',
+        style: 'glam',
+        defaultPos: { x: 210, y: 212, scale: 1.05 },
+        sprite: createPixelSprite(32, 16, (px, sym) => {
+          px(4, 4, 24, 7, '#fff7eb');
+          px(3, 6, 26, 6, '#ffe8cc');
+          sym(6, 11, 5, 4, '#fff7eb');
+          px(14, 8, 4, 3, '#f5b82e'); // broche dourado
+          px(15, 9, 2, 1, '#ff4d94');
+        })
+      },
+
+      // -------------------- ACESSÓRIOS --------------------
+      {
+        id: 'boina_francesa',
+        name: 'Boina Francesa',
+        cat: 'acessorios',
+        tag: 'Cabeça',
+        style: 'vintage',
+        defaultPos: { x: 210, y: 112, scale: 0.9 },
+        sprite: createPixelSprite(28, 16, (px) => {
+          px(13, 2, 2, 2, '#8c1347'); // pontinha
+          px(6, 4, 16, 5, '#d62872');
+          px(4, 7, 20, 5, '#b81d5e');
+          px(8, 5, 8, 2, '#ff5c9d'); // brilho
+          px(6, 12, 16, 2, '#6e0d36');
+        })
+      },
+      {
+        id: 'oculos_cateye',
+        name: 'Óculos Cat-Eye',
+        cat: 'acessorios',
+        tag: 'Rosto',
+        style: 'retro',
+        defaultPos: { x: 210, y: 152, scale: 0.78 },
+        sprite: createPixelSprite(28, 12, (px, sym) => {
+          sym(2, 3, 9, 6, '#d62872'); // armação
+          sym(1, 2, 3, 2, '#ff4d94'); // pontas cat-eye
+          sym(4, 4, 6, 4, '#2b1528'); // lentes
+          sym(5, 5, 2, 1, '#8ce6c8'); // reflexo
+          px(11, 4, 6, 2, '#d62872'); // ponte
+        })
+      },
+      {
+        id: 'colar_perolas',
+        name: 'Colar de Pérolas',
+        cat: 'acessorios',
+        tag: 'Pescoço',
+        style: 'glam',
+        defaultPos: { x: 210, y: 196, scale: 0.8 },
+        sprite: createPixelSprite(24, 12, (px) => {
+          const pts = [[4,3],[6,5],[8,7],[11,8],[14,7],[16,5],[18,3]];
+          pts.forEach(([x,y]) => {
+            px(x, y, 2, 2, '#fffdf8');
+            px(x+1, y+1, 1, 1, '#ffd6e7');
+          });
+        })
+      },
+      {
+        id: 'laco_cabelo',
+        name: 'Laço de Cabelo',
+        cat: 'acessorios',
+        tag: 'Cabeça',
+        style: '90s',
+        defaultPos: { x: 210, y: 105, scale: 0.85 },
+        sprite: createPixelSprite(24, 14, (px, sym) => {
+          sym(3, 3, 7, 7, '#ff4d94');
+          sym(5, 5, 3, 3, '#ff85b3');
+          px(10, 4, 4, 5, '#f5b82e');
+          sym(7, 10, 3, 3, '#d62872');
+        })
+      },
+      {
+        id: 'mala_vintage',
+        name: 'Mala Vintage',
+        cat: 'acessorios',
+        tag: 'Mão',
+        style: 'glam',
+        defaultPos: { x: 292, y: 345, scale: 0.85 },
+        sprite: createPixelSprite(24, 24, (px) => {
+          // Alça dourada
+          px(8, 3, 8, 2, '#f5b82e');
+          px(7, 5, 2, 5, '#f5b82e');
+          px(15, 5, 2, 5, '#f5b82e');
+          // Corpo acolchoado rosa
+          px(4, 10, 16, 11, '#ff70a8');
+          px(4, 10, 16, 5, '#ff85b3');
+          px(11, 14, 2, 2, '#ffe380'); // fecho dourado
+          px(4, 20, 16, 1, '#b81d5e');
+        })
+      },
+      {
+        id: 'brincos_dourados',
+        name: 'Brincos Dourados',
+        cat: 'acessorios',
+        tag: 'Rosto',
+        style: 'glam',
+        defaultPos: { x: 210, y: 165, scale: 0.85 },
+        sprite: createPixelSprite(28, 12, (px, sym) => {
+          sym(3, 2, 3, 3, '#ffe380');
+          sym(2, 5, 5, 5, '#f5b82e');
+          sym(3, 6, 3, 3, 'rgba(0,0,0,0)'); // argola
+          sym(4, 5, 1, 1, '#fff');
+        })
+      }
+    ];
+
+    /* ========================================================================
+       3. ESTADO DO JOGO
+       ======================================================================== */
+    const state = {
+      theme: 'auri', // 'auri' | '90s' | 'runway'
+      currentCat: 'vestidos',
+      pixelFilter: false,
+      userPhoto: null, // HTMLImageElement
+      photoTransform: { x: 210, y: 280, scale: 1 },
+      placedItems: [], // [{ uid, itemId, x, y, scale, rotation }]
+      selectedUid: null,
+      dragging: null, // { type: 'item'|'photo', startX, startY, origX, origY }
+      sparkles: []
+    };
+
+    /* ========================================================================
+       4. REFERÊNCIAS DOM & DIÁLOGO DA AURI
+       ======================================================================== */
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrapper = document.getElementById('stageWrapper');
+    const wardrobeGrid = document.getElementById('wardrobeGrid');
+    const photoInput = document.getElementById('photoInput');
+    const photoAdjustBox = document.getElementById('photoAdjustBox');
+    const selectedItemLabel = document.getElementById('selectedItemLabel');
+    const itemControlsInner = document.getElementById('itemControlsInner');
+    const itemHintText = document.getElementById('itemHintText');
+    const btnRemoveSelected = document.getElementById('btnRemoveSelected');
+    const scaleSlider = document.getElementById('scaleSlider');
+    const auriDialogue = document.getElementById('auriDialogue');
+    const toastEl = document.getElementById('toast');
+
+    let typingTimer = null;
+    function auriSay(text) {
+      clearInterval(typingTimer);
+      auriDialogue.textContent = '';
+      let i = 0;
+      typingTimer = setInterval(() => {
+        auriDialogue.textContent += text[i] || '';
+        i++;
+        if (i >= text.length) clearInterval(typingTimer);
+      }, 18);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    /* ========================================================================
+       5. RENDERIZAÇÃO DO PALCO (FUNDOS, MODELO/FOTO, ROUPA, FRAME)
+       ======================================================================== */
+    function drawBackground(g, w, h, theme) {
+      g.imageSmoothingEnabled = false;
+      if (theme === 'auri') {
+        // Riscas suaves de boutique rosa e creme
+        const stripeW = 28;
+        for (let x = 0; x < w; x += stripeW) {
+          g.fillStyle = (x / stripeW) % 2 === 0 ? '#fff2f7' : '#ffe0ee';
+          g.fillRect(x, 0, stripeW, h);
+        }
+        // Cortinas laterais magenta/dourado
+        g.fillStyle = '#d62872';
+        g.fillRect(0, 0, 26, h);
+        g.fillRect(w - 26, 0, 26, h);
+        g.fillStyle = '#f5b82e';
+        g.fillRect(26, 0, 6, h);
+        g.fillRect(w - 32, 0, 6, h);
+        // Chão de boutique
+        g.fillStyle = '#f5d6e6';
+        g.fillRect(0, h - 76, w, 76);
+        g.fillStyle = '#f5b82e';
+        g.fillRect(0, h - 78, w, 4);
+      } else if (theme === '90s') {
+        // Fundo pastel retro com xadrez no chão e formas geométricas
+        g.fillStyle = '#dff7ff';
+        g.fillRect(0, 0, w, h);
+        // Formas Memphis pixeladas
+        g.fillStyle = '#ff85b3';
+        g.fillRect(36, 48, 22, 22);
+        g.fillRect(340, 110, 18, 18);
+        g.fillStyle = '#ffe380';
+        g.fillRect(310, 44, 28, 12);
+        g.fillRect(46, 170, 16, 16);
+        g.fillStyle = '#c084fc';
+        g.fillRect(350, 240, 20, 20);
+        // Chão xadrez anos 90
+        const sq = 28;
+        for (let y = h - 84; y < h; y += sq) {
+          for (let x = 0; x < w; x += sq) {
+            const odd = ((x / sq) + (y / sq)) % 2 === 0;
+            g.fillStyle = odd ? '#ff85b3' : '#fff7eb';
+            g.fillRect(x, y, sq, sq);
+          }
+        }
+      } else {
+        // Passarela Neon
+        const grad = g.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#220b38');
+        grad.addColorStop(1, '#4c145e');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, w, h);
+        // Holofote central
+        g.fillStyle = 'rgba(255, 227, 128, 0.14)';
+        g.beginPath();
+        g.moveTo(w / 2 - 40, 0);
+        g.lineTo(w / 2 + 40, 0);
+        g.lineTo(w - 20, h);
+        g.lineTo(20, h);
+        g.closePath();
+        g.fill();
+        // Passarela rosa neon
+        g.fillStyle = '#d62872';
+        g.fillRect(0, h - 80, w, 80);
+        g.fillStyle = '#8ce6c8';
+        g.fillRect(0, h - 82, w, 4);
+      }
+    }
+
+    // Modelo feminino retro em pixel-art (quando o jogador ainda não carregou foto)
+    function drawDefaultMannequin(g) {
+      const cx = 210;
+      g.save();
+      g.imageSmoothingEnabled = false;
+      // Sombra no chão
+      g.fillStyle = 'rgba(43, 21, 40, 0.22)';
+      g.fillRect(cx - 56, 488, 112, 16);
+
+      // Cabelo atrás
+      g.fillStyle = '#6b352c';
+      g.fillRect(cx - 38, 122, 76, 86);
+      // Pescoço
+      g.fillStyle = '#f5cfa8';
+      g.fillRect(cx - 10, 176, 20, 26);
+      // Cabeça
+      g.fillStyle = '#ffe0bd';
+      g.fillRect(cx - 28, 124, 56, 56);
+      // Franja
+      g.fillStyle = '#7d4035';
+      g.fillRect(cx - 32, 114, 64, 20);
+      g.fillRect(cx - 36, 124, 12, 42);
+      g.fillRect(cx + 24, 124, 12, 42);
+      // Olhos e expressão doce
+      g.fillStyle = '#2b1528';
+      g.fillRect(cx - 16, 148, 8, 10);
+      g.fillRect(cx + 8, 148, 8, 10);
+      g.fillStyle = '#fff';
+      g.fillRect(cx - 14, 150, 3, 3);
+      g.fillRect(cx + 10, 150, 3, 3);
+      g.fillStyle = '#ff9ec2';
+      g.fillRect(cx - 22, 160, 8, 4);
+      g.fillRect(cx + 14, 160, 8, 4);
+      g.fillStyle = '#d62872';
+      g.fillRect(cx - 6, 166, 12, 4);
+
+      // Tronco & braços
+      g.fillStyle = '#ffe0bd';
+      g.fillRect(cx - 46, 204, 18, 118); // braço esq
+      g.fillRect(cx + 28, 204, 18, 118); // braço dir
+      g.fillRect(cx - 30, 200, 60, 106); // tronco
+      // Pernas
+      g.fillRect(cx - 28, 306, 24, 174);
+      g.fillRect(cx + 4, 306, 24, 174);
+
+      // Roupa base de provador (top e calções neutros)
+      g.fillStyle = '#ffd6e7';
+      g.fillRect(cx - 30, 208, 60, 48);
+      g.fillRect(cx - 30, 286, 60, 34);
+      // Sapatilhas retro
+      g.fillStyle = '#d62872';
+      g.fillRect(cx - 30, 474, 28, 18);
+      g.fillRect(cx + 2, 474, 28, 18);
+      g.restore();
+    }
+
+    // Desenha a foto carregada pelo utilizador (com opção de Filtro Retro Pixel)
+    function drawUserPhoto(g, w, h) {
+      const img = state.userPhoto;
+      if (!img) return;
+      const { x, y, scale } = state.photoTransform;
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+
+      if (!state.pixelFilter) {
+        g.save();
+        g.imageSmoothingEnabled = true;
+        g.drawImage(img, x - drawW / 2, y - drawH / 2, drawW, drawH);
+        g.restore();
+      } else {
+        // Filtro Retro: reduz resolução para 96px de largura e quantiza cores
+        const lowW = 96;
+        const lowH = Math.round(lowW * (h / w));
+        const off = document.createElement('canvas');
+        off.width = lowW;
+        off.height = lowH;
+        const og = off.getContext('2d');
+        const ratioX = lowW / w;
+        const ratioY = lowH / h;
+        og.drawImage(
+          img,
+          (x - drawW / 2) * ratioX,
+          (y - drawH / 2) * ratioY,
+          drawW * ratioX,
+          drawH * ratioY
+        );
+        // Quantização de cor 16-bit
+        const imgData = og.getImageData(0, 0, lowW, lowH);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 10) continue;
+          d[i]     = Math.round(d[i] / 36) * 36;
+          d[i + 1] = Math.round(d[i + 1] / 36) * 36;
+          d[i + 2] = Math.round(d[i + 2] / 36) * 36;
+        }
+        og.putImageData(imgData, 0, 0);
+
+        g.save();
+        g.imageSmoothingEnabled = false;
+        g.drawImage(off, 0, 0, w, h);
+        g.restore();
+      }
+    }
+
+    function getItemSize(placed) {
+      const def = WARDROBE.find(i => i.id === placed.itemId);
+      const baseScale = 5.2;
+      return {
+        w: def.sprite.width * baseScale * placed.scale,
+        h: def.sprite.height * baseScale * placed.scale,
+        def
+      };
+    }
+
+    function renderStage(targetCtx = ctx, includeSelection = true) {
+      const w = canvas.width;
+      const h = canvas.height;
+      targetCtx.clearRect(0, 0, w, h);
+
+      // 1. Fundo
+      drawBackground(targetCtx, w, h, state.theme);
+
+      // 2. Foto do utilizador ou Modelo Retro
+      if (state.userPhoto) {
+        drawUserPhoto(targetCtx, w, h);
+      } else {
+        drawDefaultMannequin(targetCtx);
+      }
+
+      // 3. Peças de roupa colocadas
+      state.placedItems.forEach(placed => {
+        const { w: iw, h: ih, def } = getItemSize(placed);
+        targetCtx.save();
+        targetCtx.translate(placed.x, placed.y);
+        targetCtx.rotate((placed.rotation * Math.PI) / 180);
+        targetCtx.imageSmoothingEnabled = false;
+        targetCtx.drawImage(def.sprite, -iw / 2, -ih / 2, iw, ih);
+
+        // Caixa de seleção dourada
+        if (includeSelection && placed.uid === state.selectedUid) {
+          targetCtx.strokeStyle = '#f5b82e';
+          targetCtx.lineWidth = 3;
+          targetCtx.setLineDash([6, 4]);
+          targetCtx.strokeRect(-iw / 2 - 4, -ih / 2 - 4, iw + 8, ih + 8);
+          targetCtx.setLineDash([]);
+        }
+        targetCtx.restore();
+      });
+
+      // 4. Brilhos animados (se ativos)
+      if (includeSelection && state.sparkles.length > 0) {
+        state.sparkles.forEach(s => {
+          targetCtx.fillStyle = s.color;
+          targetCtx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+        });
+      }
+    }
+
+    /* ========================================================================
+       6. GESTÃO DO GUARDA-ROUPA & PEÇAS NO PALCO
+       ======================================================================== */
+    function renderWardrobe() {
+      wardrobeGrid.innerHTML = '';
+      const items = WARDROBE.filter(i => i.cat === state.currentCat);
+      items.forEach(item => {
+        const isWorn = state.placedItems.some(p => p.itemId === item.id);
+        const card = document.createElement('div');
+        card.className = 'item-card' + (isWorn ? ' worn' : '');
+
+        const thumb = document.createElement('canvas');
+        thumb.className = 'item-thumb';
+        thumb.width = 64;
+        thumb.height = 64;
+        const tg = thumb.getContext('2d');
+        tg.imageSmoothingEnabled = false;
+        const scale = Math.min(56 / item.sprite.width, 56 / item.sprite.height);
+        const dw = item.sprite.width * scale;
+        const dh = item.sprite.height * scale;
+        tg.drawImage(item.sprite, (64 - dw) / 2, (64 - dh) / 2, dw, dh);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'item-name';
+        nameEl.textContent = item.name;
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'item-tag';
+        tagEl.textContent = item.tag;
+
+        card.appendChild(thumb);
+        card.appendChild(nameEl);
+        card.appendChild(tagEl);
+
+        card.addEventListener('click', () => toggleItem(item));
+        wardrobeGrid.appendChild(card);
+      });
+    }
+
+    function toggleItem(item) {
+      const idx = state.placedItems.findIndex(p => p.itemId === item.id);
+      if (idx !== -1) {
+        const removed = state.placedItems.splice(idx, 1)[0];
+        if (state.selectedUid === removed.uid) state.selectedUid = null;
+        SoundFX.remove();
+        auriSay(`Tiraste "${item.name}". Vamos experimentar outra combinação!`);
+      } else {
+        const uid = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const placed = {
+          uid,
+          itemId: item.id,
+          x: item.defaultPos.x,
+          y: item.defaultPos.y,
+          scale: item.defaultPos.scale,
+          rotation: 0
+        };
+        state.placedItems.push(placed);
+        state.selectedUid = uid;
+        SoundFX.equip();
+        auriSay(`Uau! "${item.name}" fica-te mesmo bem! Arrasta no espelho para ajustar.`);
+      }
+      updateSelectedUI();
+      renderWardrobe();
+      renderStage();
+    }
+
+    function updateSelectedUI() {
+      const sel = state.placedItems.find(p => p.uid === state.selectedUid);
+      if (!sel) {
+        selectedItemLabel.textContent = '🎀 NENHUMA PEÇA SELECIONADA';
+        itemControlsInner.style.display = 'none';
+        btnRemoveSelected.style.display = 'none';
+        itemHintText.style.display = 'block';
+        return;
+      }
+      const def = WARDROBE.find(i => i.id === sel.itemId);
+      selectedItemLabel.textContent = `🎀 ${def.name.toUpperCase()}`;
+      itemControlsInner.style.display = 'block';
+      btnRemoveSelected.style.display = 'inline-flex';
+      itemHintText.style.display = 'none';
+      scaleSlider.value = Math.round(sel.scale * 100);
+    }
+
+    /* ========================================================================
+       7. INTERAÇÃO NO CANVAS (RATO + TOQUE PARA ARRASTAR)
+       ======================================================================== */
+    function getCanvasPoint(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function hitTestItem(px, py) {
+      // Percorrer do topo (mais recente) para baixo
+      for (let i = state.placedItems.length - 1; i >= 0; i--) {
+        const p = state.placedItems[i];
+        const { w, h } = getItemSize(p);
+        if (Math.abs(px - p.x) <= w / 2 && Math.abs(py - p.y) <= h / 2) {
+          return p;
+        }
+      }
+      return null;
+    }
+
+    function onPointerDown(evt) {
+      const pt = getCanvasPoint(evt);
+      const hit = hitTestItem(pt.x, pt.y);
+      if (hit) {
+        state.selectedUid = hit.uid;
+        state.dragging = {
+          type: 'item',
+          item: hit,
+          startX: pt.x,
+          startY: pt.y,
+          origX: hit.x,
+          origY: hit.y
+        };
+        SoundFX.click();
+        updateSelectedUI();
+        renderStage();
+      } else {
+        state.selectedUid = null;
+        updateSelectedUI();
+        if (state.userPhoto) {
+          state.dragging = {
+            type: 'photo',
+            startX: pt.x,
+            startY: pt.y,
+            origX: state.photoTransform.x,
+            origY: state.photoTransform.y
+          };
+        }
+        renderStage();
+      }
+    }
+
+    function onPointerMove(evt) {
+      if (!state.dragging) return;
+      evt.preventDefault();
+      const pt = getCanvasPoint(evt);
+      const dx = pt.x - state.dragging.startX;
+      const dy = pt.y - state.dragging.startY;
+      if (state.dragging.type === 'item') {
+        state.dragging.item.x = state.dragging.origX + dx;
+        state.dragging.item.y = state.dragging.origY + dy;
+      } else if (state.dragging.type === 'photo') {
+        state.photoTransform.x = state.dragging.origX + dx;
+        state.photoTransform.y = state.dragging.origY + dy;
+      }
+      renderStage();
+    }
+
+    function onPointerUp() {
+      state.dragging = null;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    /* ========================================================================
+       8. CARREGAMENTO DE FOTO (INPUT + DRAG & DROP)
+       ======================================================================== */
+    function loadPhotoFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Escolhe uma imagem válida!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          state.userPhoto = img;
+          // Ajustar automaticamente ao palco
+          const fitScale = Math.min(canvas.width / img.width, canvas.height / img.height);
+          state.photoTransform = { x: canvas.width / 2, y: canvas.height / 2, scale: fitScale };
+          photoAdjustBox.style.display = 'block';
+          SoundFX.snap();
+          auriSay('Foto carregada! Agora escolhe a roupa feminina que te fica melhor e ativa o Filtro Retro se quiseres!');
+          renderStage();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    photoInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadPhotoFile(e.target.files[0]);
+    });
+
+    stageWrapper.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      stageWrapper.classList.add('drag-over');
+    });
+    stageWrapper.addEventListener('dragleave', () => stageWrapper.classList.remove('drag-over'));
+    stageWrapper.addEventListener('drop', (e) => {
+      e.preventDefault();
+      stageWrapper.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) loadPhotoFile(e.dataTransfer.files[0]);
+    });
+
+    /* ========================================================================
+       9. AVALIAÇÃO DO LOOK & EXPORTAÇÃO PNG
+       ======================================================================== */
+    function triggerSparkles() {
+      state.sparkles = [];
+      const colors = ['#ffe380', '#ff4d94', '#8ce6c8', '#ffffff'];
+      for (let i = 0; i < 28; i++) {
+        state.sparkles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          size: 6 + Math.floor(Math.random() * 6),
+          color: colors[i % colors.length]
+        });
+      }
+      let ticks = 0;
+      const anim = setInterval(() => {
+        state.sparkles.forEach(s => { s.y -= 3; });
+        renderStage();
+        ticks++;
+        if (ticks > 20) {
+          clearInterval(anim);
+          state.sparkles = [];
+          renderStage();
+        }
+      }, 45);
+    }
+
+    function rateOutfit() {
+      if (state.placedItems.length === 0) {
+        SoundFX.remove();
+        auriSay('Ainda não vestiste nenhuma peça! Escolhe um vestido ou combina um top com uma saia primeiro.');
+        showToast('Escolhe pelo menos 1 peça!');
+        return;
+      }
+
+      const defs = state.placedItems.map(p => WARDROBE.find(i => i.id === p.itemId));
+      const cats = new Set(defs.map(d => d.cat));
+
+      let score = 68;
+      if (cats.has('vestidos') || (cats.has('tops') && cats.has('baixo'))) score += 16;
+      if (cats.has('casacos')) score += 6;
+      if (cats.has('acessorios')) score += Math.min(10, defs.filter(d => d.cat === 'acessorios').length * 5);
+      score = Math.min(100, score + Math.floor(Math.random() * 5));
+
+      const starsCount = score >= 92 ? 5 : score >= 82 ? 4 : 3;
+      const starsStr = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+
+      const titles = [
+        { min: 95, title: 'MUSA DOURADA AURI', comment: 'Absolutamente deslumbrante! Este look merece capa de revista retro!' },
+        { min: 88, title: 'RAINHA DOS ANOS 90', comment: 'Que estilo incrível! A combinação está super harmoniosa e cheia de charme!' },
+        { min: 80, title: 'ÍCONE RETRO', comment: 'Muito elegante! Adoro como conjugaste as peças — estás pronta para brilhar!' },
+        { min: 0,  title: 'ESTRELA EM ASCENSÃO', comment: 'Bom começo! Experimenta juntar um acessório ou um casaco para subir ainda mais a pontuação!' }
+      ];
+      const rank = titles.find(t => score >= t.min);
+
+      SoundFX.fanfare();
+      triggerSparkles();
+      auriSay(`${rank.title}! Fizeste ${score} pontos! ${rank.comment}`);
+
+      document.getElementById('rateStars').textContent = starsStr;
+      document.getElementById('rateScore').textContent = `${score} PTS`;
+      document.getElementById('rateRank').textContent = rank.title;
+      document.getElementById('rateComment').textContent = rank.comment;
+      document.getElementById('rateModal').classList.add('open');
+    }
+
+    function savePhotoPNG() {
+      const exp = document.createElement('canvas');
+      const pad = 20;
+      const footerH = 44;
+      exp.width = canvas.width + pad * 2;
+      exp.height = canvas.height + pad * 2 + footerH;
+      const eg = exp.getContext('2d');
+
+      // Moldura retro Auri Boutique
+      eg.fillStyle = '#2b1528';
+      eg.fillRect(0, 0, exp.width, exp.height);
+      eg.fillStyle = '#f5b82e';
+      eg.fillRect(6, 6, exp.width - 12, exp.height - 12);
+      eg.fillStyle = '#ff4d94';
+      eg.fillRect(12, 12, exp.width - 24, exp.height - 24);
+
+      // Palco sem caixa de seleção
+      const temp = document.createElement('canvas');
+      temp.width = canvas.width;
+      temp.height = canvas.height;
+      renderStage(temp.getContext('2d'), false);
+      eg.drawImage(temp, pad, pad);
+
+      // Rodapé da moldura
+      eg.fillStyle = '#2b1528';
+      eg.fillRect(pad, canvas.height + pad + 6, canvas.width, footerH - 8);
+      eg.fillStyle = '#ffe380';
+      eg.font = 'bold 16px "Press Start 2P", monospace';
+      eg.textAlign = 'center';
+      eg.fillText('★ AURI BOUTIQUE ★', exp.width / 2, canvas.height + pad + 30);
+
+      const link = document.createElement('a');
+      link.download = 'auri-boutique-look.png';
+      link.href = exp.toDataURL('image/png');
+      link.click();
+
+      SoundFX.snap();
+      showToast('Foto guardada com sucesso!');
+    }
+
+    /* ========================================================================
+       10. EVENTOS DOS BOTÕES E SEPARADORES
+       ======================================================================== */
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      const on = SoundFX.toggle();
+      e.target.textContent = on ? '🔊 SOM: ON' : '🔇 SOM: OFF';
+      if (on) SoundFX.click();
+    });
+
+    document.getElementById('btnCRT').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('crt-on');
+      e.target.textContent = on ? '📺 CRT: ON' : '📺 CRT: OFF';
+      SoundFX.click();
+    });
+
+    document.querySelectorAll('[data-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.theme = btn.dataset.theme;
+        SoundFX.click();
+        renderStage();
+      });
+    });
+
+    document.querySelectorAll('#tabsBar .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabsBar .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.currentCat = btn.dataset.cat;
+        SoundFX.click();
+        renderWardrobe();
+      });
+    });
+
+    document.getElementById('btnUpload').addEventListener('click', () => {
+      SoundFX.click();
+      photoInput.click();
+    });
+
+    document.getElementById('btnMannequin').addEventListener('click', () => {
+      state.userPhoto = null;
+      photoAdjustBox.style.display = 'none';
+      SoundFX.click();
+      auriSay('A usar a modelo retro da Auri Boutique! Podes carregar a tua foto quando quiseres.');
+      renderStage();
+    });
+
+    document.getElementById('btnPixelFilter').addEventListener('click', (e) => {
+      state.pixelFilter = !state.pixelFilter;
+      e.target.textContent = state.pixelFilter ? '👾 FILTRO RETRO: ON' : '👾 FILTRO RETRO: OFF';
+      e.target.classList.toggle('active', state.pixelFilter);
+      SoundFX.click();
+      renderStage();
+    });
+
+    // Controlos de foto
+    document.getElementById('btnPhotoZoomIn').addEventListener('click', () => { state.photoTransform.scale *= 1.1; renderStage(); });
+    document.getElementById('btnPhotoZoomOut').addEventListener('click', () => { state.photoTransform.scale *= 0.9; renderStage(); });
+    document.getElementById('btnPhotoLeft').addEventListener('click', () => { state.photoTransform.x -= 12; renderStage(); });
+    document.getElementById('btnPhotoRight').addEventListener('click', () => { state.photoTransform.x += 12; renderStage(); });
+    document.getElementById('btnPhotoUp').addEventListener('click', () => { state.photoTransform.y -= 12; renderStage(); });
+    document.getElementById('btnPhotoDown').addEventListener('click', () => { state.photoTransform.y += 12; renderStage(); });
+    document.getElementById('btnResetPhoto').addEventListener('click', () => {
+      if (!state.userPhoto) return;
+      const fit = Math.min(canvas.width / state.userPhoto.width, canvas.height / state.userPhoto.height);
+      state.photoTransform = { x: canvas.width / 2, y: canvas.height / 2, scale: fit };
+      renderStage();
+    });
+
+    // Controlos da peça selecionada
+    function withSelected(fn) {
+      const sel = state.placedItems.find(p => p.uid === state.selectedUid);
+      if (!sel) return;
+      fn(sel);
+      updateSelectedUI();
+      renderStage();
+    }
+
+    scaleSlider.addEventListener('input', () => withSelected(s => { s.scale = scaleSlider.value / 100; }));
+    document.getElementById('btnScaleUp').addEventListener('click', () => withSelected(s => { s.scale = Math.min(2.2, s.scale + 0.1); }));
+    document.getElementById('btnScaleDown').addEventListener('click', () => withSelected(s => { s.scale = Math.max(0.4, s.scale - 0.1); }));
+    document.getElementById('btnRotLeft').addEventListener('click', () => withSelected(s => { s.rotation -= 6; }));
+    document.getElementById('btnRotRight').addEventListener('click', () => withSelected(s => { s.rotation += 6; }));
+
+    document.getElementById('btnLayerUp').addEventListener('click', () => {
+      const i = state.placedItems.findIndex(p => p.uid === state.selectedUid);
+      if (i > -1 && i < state.placedItems.length - 1) {
+        [state.placedItems[i], state.placedItems[i + 1]] = [state.placedItems[i + 1], state.placedItems[i]];
+        SoundFX.click();
+        renderStage();
+      }
+    });
+    document.getElementById('btnLayerDown').addEventListener('click', () => {
+      const i = state.placedItems.findIndex(p => p.uid === state.selectedUid);
+      if (i > 0) {
+        [state.placedItems[i], state.placedItems[i - 1]] = [state.placedItems[i - 1], state.placedItems[i]];
+        SoundFX.click();
+        renderStage();
+      }
+    });
+
+    btnRemoveSelected.addEventListener('click', () => {
+      state.placedItems = state.placedItems.filter(p => p.uid !== state.selectedUid);
+      state.selectedUid = null;
+      SoundFX.remove();
+      updateSelectedUI();
+      renderWardrobe();
+      renderStage();
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      state.placedItems = [];
+      state.selectedUid = null;
+      SoundFX.remove();
+      auriSay('Provador limpo! Vamos criar um novo visual do zero.');
+      updateSelectedUI();
+      renderWardrobe();
+      renderStage();
+    });
+
+    document.getElementById('btnRandom').addEventListener('click', () => {
+      state.placedItems = [];
+      const pick = (cat) => {
+        const list = WARDROBE.filter(i => i.cat === cat);
+        return list[Math.floor(Math.random() * list.length)];
+      };
+      const chosen = [];
+      if (Math.random() < 0.5) {
+        chosen.push(pick('vestidos'));
+      } else {
+        chosen.push(pick('baixo'));
+        chosen.push(pick('tops'));
+      }
+      if (Math.random() < 0.6) chosen.push(pick('casacos'));
+      chosen.push(pick('acessorios'));
+
+      chosen.forEach((item, idx) => {
+        state.placedItems.push({
+          uid: 'r_' + Date.now() + '_' + idx,
+          itemId: item.id,
+          x: item.defaultPos.x,
+          y: item.defaultPos.y,
+          scale: item.defaultPos.scale,
+          rotation: 0
+        });
+      });
+      state.selectedUid = state.placedItems[state.placedItems.length - 1].uid;
+      SoundFX.equip();
+      auriSay('Tadá! Criei um look feminino surpresa para ti. Podes ajustar cada peça no espelho!');
+      updateSelectedUI();
+      renderWardrobe();
+      renderStage();
+    });
+
+    document.getElementById('btnRate').addEventListener('click', rateOutfit);
+    document.getElementById('btnSave').addEventListener('click', savePhotoPNG);
+    document.getElementById('btnModalSave').addEventListener('click', savePhotoPNG);
+    document.getElementById('btnModalClose').addEventListener('click', () => {
+      document.getElementById('rateModal').classList.remove('open');
+      SoundFX.click();
+    });
+
+    /* ========================================================================
+       11. INICIALIZAÇÃO
+       ======================================================================== */
+    window.onload = () => {
+      renderWardrobe();
+      renderStage();
+      auriSay('Bem-vinda à Auri Boutique! Carrega a tua foto ou testa na modelo e escolhe a roupa feminina que te fica melhor!');
+    };
+  </script>
+</body>
+</html>
